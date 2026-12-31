@@ -28,8 +28,6 @@
   <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
   <!-- Leaflet MarkerCluster JS -->
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-  <!-- Leaflet KML (with fallback parser below) -->
-  <script src="https://unpkg.com/leaflet-kml@1.0.1/L.KML.js"></script>
 
   <style>
     :root {
@@ -85,6 +83,7 @@
       width: 30px; height: 30px; border-radius: 8px;
       background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(16, 185, 129, 0.14));
       border: 1px solid var(--border-strong); display: grid; place-items: center; color: var(--accent-cyan);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.18);
     }
     .brand-title { font-weight: 700; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
     .brand-tag {
@@ -96,6 +95,7 @@
     .search-input-box {
       display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; border-radius: var(--radius-sm);
       background: rgba(7, 10, 15, 0.72); border: 1px solid var(--border-subtle);
+      transition: border-color var(--transition), box-shadow var(--transition);
     }
     .search-input-box:focus-within { border-color: var(--accent-cyan); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.15); }
     .search-input-box input { flex: 1; background: transparent; border: none; outline: none; color: var(--text-primary); font-size: 12.5px; }
@@ -113,7 +113,7 @@
     }
     .search-item {
       padding: 8px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      cursor: pointer; border-bottom: 1px solid rgba(148, 163, 184, 0.07);
+      cursor: pointer; border-bottom: 1px solid rgba(148, 163, 184, 0.07); transition: background var(--transition);
     }
     .search-item:hover { background: var(--bg-hover); }
     .search-item-title { font-size: 12.5px; font-weight: 500; }
@@ -128,7 +128,7 @@
     }
     .btn:hover:not(:disabled) { border-color: var(--border-strong); background: var(--bg-hover); color: #fff; }
     .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn.active { background: rgba(56, 189, 248, 0.2); border-color: var(--accent-cyan); color: var(--accent-cyan); }
+    .btn.active { background: rgba(56, 189, 248, 0.2); border-color: var(--accent-cyan); color: var(--accent-cyan); box-shadow: 0 0 12px rgba(56, 189, 248, 0.2); }
     .btn.danger:hover:not(:disabled) { border-color: rgba(244, 63, 94, 0.6); background: rgba(244, 63, 94, 0.16); color: #fda4af; }
     .btn-icon { width: 31px; padding: 0; }
 
@@ -271,6 +271,23 @@
     .modal-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; max-height: 70vh; overflow-y: auto; }
     .modal-footer { padding: 10px 14px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: flex-end; gap: 8px; }
 
+    .map-label-tooltip {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      color: #f8fafc !important;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      text-shadow: 0 0 4px #000, 0 0 2px #000, 1px 1px 0 #000, -1px -1px 0 #000;
+      padding: 0 !important;
+    }
+    .map-label-river {
+      color: #7dd3fc !important;
+      font-style: italic;
+      font-size: 10.5px;
+    }
+
     .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: rgba(13, 18, 28, 0.95) !important; color: var(--text-primary) !important; border: 1px solid var(--border-strong); border-radius: 8px !important; }
 
     @media (max-width: 900px) {
@@ -288,7 +305,7 @@
       <div class="brand-badge"><i data-lucide="radar" size="16"></i></div>
       <div class="brand-title">
         UKR-GEOINT
-        <span class="brand-tag">KML / OSINT</span>
+        <span class="brand-tag">ПУБЛІЧНИЙ OSINT</span>
       </div>
     </div>
 
@@ -304,11 +321,10 @@
     </div>
 
     <div class="top-actions">
-      <button id="reloadKmlBtn" class="btn" title="Перезавантажити KML шари"><i data-lucide="refresh-cw" size="14"></i><span class="btn-label-hide">KML</span></button>
       <button id="undoBtn" class="btn btn-icon" title="Скасувати (Ctrl+Z)" disabled><i data-lucide="undo-2" size="14"></i></button>
       <button id="redoBtn" class="btn btn-icon" title="Повторити (Ctrl+Y)" disabled><i data-lucide="redo-2" size="14"></i></button>
       <button id="projectsBtn" class="btn" title="Проєкти та сховище"><i data-lucide="folder-kanban" size="14"></i><span class="btn-label-hide">Проєкти</span></button>
-      <button id="apiConfigBtn" class="btn btn-icon" title="Налаштування API / CORS"><i data-lucide="key-round" size="14"></i></button>
+      <button id="apiConfigBtn" class="btn btn-icon" title="Налаштування API"><i data-lucide="key-round" size="14"></i></button>
       <button id="fullscreenBtn" class="btn btn-icon" title="Повний екран"><i data-lucide="maximize-2" size="14"></i></button>
     </div>
   </header>
@@ -319,7 +335,7 @@
 
     <div id="mapErrorBanner" class="map-error-banner">
       <i data-lucide="alert-triangle" size="15"></i>
-      <span id="mapErrorText">Провайдер карти або KML-мережеве посилання недоступні. Перевірте CORS / проксі або завантажте KML файл.</span>
+      <span id="mapErrorText">Провайдер карти недоступний. Перемкніть підкладку або перевірте з'єднання.</span>
     </div>
 
     <div class="floating-toggles">
@@ -336,7 +352,7 @@
         <div class="section-block">
           <div class="section-label">Режим карти</div>
           <div class="basemap-list" id="basemapList">
-            <button class="basemap-btn active" data-basemap="satellite">Супутник</button>
+            <button class="basemap-btn active" data-basemap="satellite">Супутник + UA</button>
             <button class="basemap-btn" data-basemap="dark">Темна тактична</button>
             <button class="basemap-btn" data-basemap="topo">Топографічна</button>
             <button class="basemap-btn" data-basemap="standard">Стандартна</button>
@@ -373,8 +389,9 @@
         <div class="section-block">
           <div class="section-label">Накладання карти</div>
           <div class="tool-grid">
+            <button class="tool-btn active" id="toggleLabelsBtn"><i data-lucide="tag" size="13"></i>Підписи UA</button>
             <button class="tool-btn" id="toggleGridBtn"><i data-lucide="grid" size="13"></i>Сітка коорд.</button>
-            <button class="tool-btn" id="toggleClusterBtn"><i data-lucide="scatter-chart" size="13"></i>Кластеризація</button>
+            <button class="tool-btn" id="toggleClusterBtn" style="grid-column: span 2;"><i data-lucide="scatter-chart" size="13"></i>Кластеризація маркерів</button>
           </div>
         </div>
 
@@ -401,14 +418,10 @@
       </div>
 
       <div class="panel-body" id="tabLayers">
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <div style="display:flex;gap:6px;">
           <button id="addCustomLayerBtn" class="btn" style="flex:1;"><i data-lucide="plus" size="13"></i>Новий шар</button>
           <button id="importLayerBtn" class="btn" title="Імпортувати KML / GeoJSON"><i data-lucide="upload" size="13"></i>KML / JSON</button>
           <input type="file" id="importLayerFile" accept=".kml,.kmz,.geojson,.json" style="display:none;" />
-        </div>
-        <div id="kmlStatusBox" class="kv-box">
-          <div class="kv-label">NetworkLink KML (Google My Maps)</div>
-          <div class="kv-val" id="kmlStatusText">Ініціалізація...</div>
         </div>
         <div id="layersContainer" style="display:flex;flex-direction:column;gap:7px;"></div>
       </div>
@@ -465,8 +478,8 @@
         <button id="exportCsvBtn" class="btn"><i data-lucide="table" size="14"></i>Експорт CSV</button>
         <button id="exportPngBtn" class="btn"><i data-lucide="camera" size="14"></i>Дані знімка карти</button>
         <div class="section-label" style="margin-top:8px;">Імпорт проєкту</div>
-        <button id="importProjectBtn" class="btn"><i data-lucide="folder-open" size="14"></i>Імпорт JSON / GeoJSON</button>
-        <input type="file" id="importProjectFile" accept=".json,.geojson" style="display:none;" />
+        <button id="importProjectBtn" class="btn"><i data-lucide="folder-open" size="14"></i>Імпорт KML / JSON / GeoJSON</button>
+        <input type="file" id="importProjectFile" accept=".kml,.json,.geojson" style="display:none;" />
       </div>
     </aside>
 
@@ -476,10 +489,10 @@
         <i data-lucide="chevron-down" size="13"></i>
       </div>
       <div class="legend-body" id="legendBody">
-        <div class="legend-row"><span class="legend-swatch" style="background:#f43f5e;"></span>Лінія фронту (KML / Демо)</div>
-        <div class="legend-row"><span class="legend-swatch" style="background:rgba(244,63,94,0.35);"></span>Територіальний контроль</div>
-        <div class="legend-row"><span class="legend-swatch" style="background:#38bdf8;"></span>Населені пункти</div>
-        <div class="legend-row"><span class="legend-swatch" style="background:#a78bfa;"></span>Адмінмежі / KML шари</div>
+        <div class="legend-row"><span class="legend-swatch" style="background:#f43f5e;"></span>Лінія фронту (Демо)</div>
+        <div class="legend-row"><span class="legend-swatch" style="background:rgba(244,63,94,0.35);"></span>Територіальний контроль (Демо)</div>
+        <div class="legend-row"><span class="legend-swatch" style="background:#38bdf8;"></span>Населені пункти / Річки</div>
+        <div class="legend-row"><span class="legend-swatch" style="background:#a78bfa;"></span>Державні та адмінмежі</div>
         <div class="legend-row"><span class="legend-swatch" style="background:#f59e0b;"></span>Фортифікації (загальні)</div>
         <div class="legend-row"><span class="legend-swatch" style="background:#10b981;"></span>Маркери / Користувацькі</div>
       </div>
@@ -519,7 +532,7 @@
     </div>
     <div class="bottom-group">
       <span id="activeLayersCount">ШАРИ: 0/0</span>
-      <span id="dataUpdatedReadout">KML: ukrliberatioo 2026</span>
+      <span id="dataUpdatedReadout">ОНОВЛЕНО: 2026-12-31 (ДЕМО)</span>
     </div>
   </footer>
 
@@ -546,14 +559,11 @@
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'ukr_geoint_projects_v1';
+      const STORAGE_KEY = 'ukr_geoint_projects_v2';
       const API_KEY_STORAGE = 'ukr_geoint_api_cfg_v1';
 
-      // NetworkLink KML з вашого джерела[cite: 1]
-      const KML_NETWORK_LINK_URL = 'https://www.google.com/maps/d/u/0/kml?forcekml=1&mid=1XedIqBnroHHVEPa-kAKoWu02-QerG-s';
-
       const BASEMAP_LABELS = {
-        satellite: 'СУПУТНИК',
+        satellite: 'СУПУТНИК + UA',
         dark: 'ТЕМНА ТАКТИЧНА',
         topo: 'ТОПОГРАФІЧНА',
         standard: 'СТАНДАРТНА',
@@ -576,6 +586,7 @@
         Demonstration: 'Демонстраційні дані'
       };
 
+      // Демонстраційні історичні знімки (чітко позначені як DEMO)
       const HISTORICAL_SNAPSHOTS = [
         { date: '2022-05-01', label: 'Знімок Альфа (Демо)', line: [[47.10, 37.55], [47.85, 37.95], [48.88, 38.05], [49.85, 37.65], [50.35, 36.45]] },
         { date: '2023-03-01', label: 'Знімок Браво (Демо)', line: [[47.05, 37.10], [47.72, 36.65], [48.28, 37.75], [48.95, 38.12], [49.95, 37.90]] },
@@ -583,24 +594,49 @@
         { date: '2024-06-01', label: 'Знімок Дельта (Демо)', line: [[47.00, 36.85], [47.48, 35.75], [48.12, 37.18], [48.85, 37.92], [50.08, 38.22]] }
       ];
 
+      // Опорні міста, області та річки України (українською)
       const REFERENCE_PLACES = [
-        { name: 'Київ', type: 'Населені пункти', lat: 50.4501, lng: 30.5234, region: 'Київська область' },
-        { name: 'Харків', type: 'Населені пункти', lat: 49.9935, lng: 36.2304, region: 'Харківська область' },
-        { name: 'Одеса', type: 'Населені пункти', lat: 46.4825, lng: 30.7233, region: 'Одеська область' },
-        { name: 'Львів', type: 'Населені пункти', lat: 49.8397, lng: 24.0297, region: 'Львівська область' },
-        { name: 'Дніпро', type: 'Населені пункти', lat: 48.4647, lng: 35.0462, region: 'Дніпропетровська область' },
-        { name: 'Запоріжжя', type: 'Населені пункти', lat: 47.8388, lng: 35.1396, region: 'Запорізька область' },
-        { name: 'Хмельницький', type: 'Населені пункти', lat: 49.4230, lng: 26.9871, region: 'Хмельницька область' },
-        { name: 'Донецька область', type: 'Області', lat: 48.0159, lng: 37.8028, region: 'Адміністративний регіон' },
-        { name: 'Херсонська область', type: 'Області', lat: 46.6354, lng: 32.6169, region: 'Адміністративний регіон' }
+        { name: 'Київ', type: 'Місто', lat: 50.4501, lng: 30.5234, region: 'Київська область' },
+        { name: 'Харків', type: 'Місто', lat: 49.9935, lng: 36.2304, region: 'Харківська область' },
+        { name: 'Одеса', type: 'Місто', lat: 46.4825, lng: 30.7233, region: 'Одеська область' },
+        { name: 'Львів', type: 'Місто', lat: 49.8397, lng: 24.0297, region: 'Львівська область' },
+        { name: 'Дніпро', type: 'Місто', lat: 48.4647, lng: 35.0462, region: 'Дніпропетровська область' },
+        { name: 'Запоріжжя', type: 'Місто', lat: 47.8388, lng: 35.1396, region: 'Запорізька область' },
+        { name: 'Хмельницький', type: 'Місто', lat: 49.4230, lng: 26.9871, region: 'Хмельницька область' },
+        { name: 'Вінниця', type: 'Місто', lat: 49.2331, lng: 28.4682, region: 'Вінницька область' },
+        { name: 'Чернігів', type: 'Місто', lat: 51.4982, lng: 31.2893, region: 'Чернігівська область' },
+        { name: 'Суми', type: 'Місто', lat: 50.9077, lng: 34.7981, region: 'Сумська область' },
+        { name: 'Полтава', type: 'Місто', lat: 49.5883, lng: 34.5514, region: 'Полтавська область' },
+        { name: 'Миколаїв', type: 'Місто', lat: 46.9750, lng: 31.9946, region: 'Миколаївська область' },
+        { name: 'Херсон', type: 'Місто', lat: 46.6354, lng: 32.6169, region: 'Херсонська область' },
+        { name: 'Донецьк', type: 'Місто', lat: 48.0159, lng: 37.8028, region: 'Донецька область' },
+        { name: 'Луганськ', type: 'Місто', lat: 48.5740, lng: 39.3078, region: 'Луганська область' },
+        { name: 'Сімферополь', type: 'Місто', lat: 44.9521, lng: 34.1024, region: 'АР Крим' }
+      ];
+
+      // Спрощені географічні лінії річок та кордону України для автономного відображення
+      const UKRAINE_BORDER_COORDS = [
+        [51.90, 23.62], [52.10, 31.78], [52.35, 33.15], [50.32, 38.05],
+        [49.60, 40.18], [47.82, 39.85], [47.08, 38.20], [46.55, 36.40],
+        [45.35, 36.60], [44.40, 33.60], [45.20, 30.20], [46.35, 30.70],
+        [45.40, 28.25], [48.20, 26.60], [48.30, 22.15], [49.70, 22.75],
+        [51.90, 23.62]
+      ];
+
+      const RIVERS_DATA = [
+        { name: 'р. Дніпро', coords: [[52.05, 30.85], [50.45, 30.52], [49.05, 32.05], [48.46, 35.05], [47.80, 35.15], [46.63, 32.62]] },
+        { name: 'р. Дністер', coords: [[49.35, 23.50], [48.55, 26.55], [48.10, 28.35], [46.35, 30.15]] },
+        { name: 'р. Південний Буг', coords: [[49.60, 26.85], [49.23, 28.47], [47.85, 30.45], [46.97, 31.99]] },
+        { name: 'р. Сіверський Донець', coords: [[50.35, 36.35], [49.45, 37.65], [48.95, 38.65], [48.25, 40.15]] },
+        { name: 'р. Десна', coords: [[52.35, 33.35], [51.49, 31.29], [50.55, 30.65]] }
       ];
 
       const DEFAULT_LAYERS = [
-        { id: 'kml_root', name: 'KML: Война в Украине 2026 (NetworkLink)', visible: true, opacity: 0.9, color: '#f43f5e', isKml: true },
-        { id: 'frontline', name: 'Лінія фронту (Демо)', visible: true, opacity: 0.9, color: '#f43f5e' },
-        { id: 'control', name: 'Територіальний контроль (Демо)', visible: true, opacity: 0.3, color: '#f43f5e' },
-        { id: 'settlements', name: 'Населені пункти', visible: true, opacity: 0.95, color: '#38bdf8' },
-        { id: 'admin', name: 'Адміністративні межі', visible: true, opacity: 0.7, color: '#a78bfa' },
+        { id: 'borders', name: 'Державний кордон (схема)', visible: true, opacity: 0.85, color: '#a78bfa' },
+        { id: 'rivers', name: 'Річки України', visible: true, opacity: 0.85, color: '#38bdf8' },
+        { id: 'frontline', name: 'Лінія фронту (Демо)', visible: true, opacity: 0.92, color: '#f43f5e' },
+        { id: 'control', name: 'Територіальний контроль (Демо)', visible: true, opacity: 0.25, color: '#f43f5e' },
+        { id: 'settlements', name: 'Міста та н.п. (UA)', visible: true, opacity: 0.95, color: '#38bdf8' },
         { id: 'fortifications', name: 'Фортифікації (загальні)', visible: true, opacity: 0.75, color: '#f59e0b' },
         { id: 'markers', name: 'Інформаційні маркери', visible: true, opacity: 1, color: '#10b981' },
         { id: 'user_objects', name: 'Користувацькі об\'єкти', visible: true, opacity: 0.85, color: '#38bdf8' },
@@ -609,6 +645,7 @@
 
       const state = {
         currentBasemap: 'satellite',
+        labelsEnabled: true,
         activeTool: 'select',
         activeTab: 'layers',
         selectedIds: new Set(),
@@ -623,12 +660,10 @@
         compareActive: false,
         clustering: true,
         gridEnabled: false,
-        projectName: 'Война в Украине 2026 (KML)',
+        projectName: 'Базовий OSINT проєкт',
         searchHistory: [],
         contextLatLng: null,
-        measurePoints: [],
-        kmlLoadedCount: 0,
-        kmlProxyUrl: ''
+        measurePoints: []
       };
 
       const map = L.map('map', {
@@ -638,20 +673,28 @@
         preferCanvas: true
       });
 
+      // Супутникова підкладка + гібридні підписи (українською/міжнародною залежно від тайлів)
+      const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Esri World Imagery',
+        maxZoom: 19
+      });
+      const labelsOverlayLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png', {
+        attribution: 'CARTO Labels',
+        maxZoom: 19,
+        pane: 'overlayPane'
+      });
+
       const basemaps = {
-        satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Esri World Imagery', maxZoom: 19 }),
+        satellite: L.layerGroup([satelliteLayer, labelsOverlayLayer]),
         dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: 'CARTO Dark', maxZoom: 19 }),
         topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { attribution: 'OpenTopoMap', maxZoom: 17 }),
         standard: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: 'OpenStreetMap', maxZoom: 19 }),
         minimal: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png', { attribution: 'CARTO Minimal', maxZoom: 19 })
       };
 
-      Object.values(basemaps).forEach((layer) => {
-        layer.on('tileerror', () => document.getElementById('mapErrorBanner').classList.add('visible'));
-        layer.on('tileload', () => document.getElementById('mapErrorBanner').classList.remove('visible'));
-      });
+      satelliteLayer.on('tileerror', () => document.getElementById('mapErrorBanner').classList.add('visible'));
+      satelliteLayer.on('tileload', () => document.getElementById('mapErrorBanner').classList.remove('visible'));
 
-      // Супутникова карта за замовчуванням
       basemaps.satellite.addTo(map);
 
       const layerGroups = {};
@@ -677,7 +720,7 @@
         el.className = 'toast';
         el.textContent = msg;
         c.appendChild(el);
-        setTimeout(() => el.remove(), 3500);
+        setTimeout(() => el.remove(), 3200);
       }
 
       function pushHistory() {
@@ -692,193 +735,87 @@
         document.getElementById('redoBtn').disabled = state.redoStack.length === 0;
       }
 
-      // Парсинг KML-документа з розбиттям <Folder> на окремі шари
-      function parseKmlIntoLayers(kmlText, sourceLabel = 'Google My Maps KML') {
-        const parser = new DOMParser();
-        const xml = parser.parseFromString(kmlText, 'text/xml');
-        if (xml.querySelector('parsererror')) throw new Error('XML parse error');
-
-        const folders = [...xml.getElementsByTagName('Folder')];
-        const groupsToParse = folders.length ? folders : [xml.getElementsByTagName('Document')[0] || xml];
-        const importedObjects = [];
-        const createdLayerIds = [];
-
-        groupsToParse.forEach((folder, fIdx) => {
-          const nameEl = folder.getElementsByTagName('name')[0];
-          const folderName = (nameEl?.textContent || `KML Шар ${fIdx + 1}`).trim();
-          const layerId = 'kml_' + folderName.toLowerCase().replace(/[^a-z0-9а-яіїєґ]+/gi, '_').slice(0, 32) + '_' + fIdx;
-
-          if (!state.layers.some((l) => l.id === layerId)) {
-            state.layers.unshift({
-              id: layerId,
-              name: `KML: ${folderName}`,
-              visible: true,
-              opacity: 0.9,
-              color: fIdx % 2 === 0 ? '#f43f5e' : '#38bdf8',
-              isKml: true
-            });
-          }
-          createdLayerIds.push(layerId);
-
-          const placemarks = [...folder.getElementsByTagName('Placemark')];
-          placemarks.forEach((pm, pIdx) => {
-            const pmName = (pm.getElementsByTagName('name')[0]?.textContent || `Об'єкт ${pIdx + 1}`).trim();
-            const pmDesc = (pm.getElementsByTagName('description')[0]?.textContent || '').replace(/<[^>]+>/g, ' ').trim();
-
-            const pointEl = pm.getElementsByTagName('Point')[0];
-            const lineEl = pm.getElementsByTagName('LineString')[0];
-            const polyEl = pm.getElementsByTagName('Polygon')[0];
-
-            const parseCoords = (txt) => (txt || '')
-              .trim()
-              .split(/\s+/)
-              .map((pair) => pair.split(',').map(Number))
-              .filter(([lng, lat]) => Number.isFinite(lat) && Number.isFinite(lng))
-              .map(([lng, lat]) => [lat, lng]);
-
-            if (pointEl) {
-              const coords = parseCoords(pointEl.getElementsByTagName('coordinates')[0]?.textContent);
-              if (coords[0]) {
-                importedObjects.push({
-                  id: `kml-${layerId}-${pIdx}-${Date.now()}`,
-                  name: pmName,
-                  layerId,
-                  category: 'reports',
-                  reliability: 'Unverified',
-                  type: 'marker',
-                  coords: coords[0],
-                  color: '#10b981',
-                  opacity: 1,
-                  source: sourceLabel,
-                  description: pmDesc,
-                  comments: '',
-                  createdAt: '2026-12-31',
-                  updatedAt: '2026-12-31'
-                });
-              }
-            } else if (lineEl) {
-              const coords = parseCoords(lineEl.getElementsByTagName('coordinates')[0]?.textContent);
-              if (coords.length >= 2) {
-                importedObjects.push({
-                  id: `kml-${layerId}-${pIdx}-${Date.now()}`,
-                  name: pmName,
-                  layerId,
-                  category: 'territorial',
-                  reliability: 'Unverified',
-                  type: 'polyline',
-                  coords,
-                  color: '#f43f5e',
-                  opacity: 0.9,
-                  source: sourceLabel,
-                  description: pmDesc,
-                  comments: '',
-                  createdAt: '2026-12-31',
-                  updatedAt: '2026-12-31'
-                });
-              }
-            } else if (polyEl) {
-              const ringCoordEl = polyEl.getElementsByTagName('coordinates')[0];
-              const coords = parseCoords(ringCoordEl?.textContent);
-              if (coords.length >= 3) {
-                importedObjects.push({
-                  id: `kml-${layerId}-${pIdx}-${Date.now()}`,
-                  name: pmName,
-                  layerId,
-                  category: 'territorial',
-                  reliability: 'Unverified',
-                  type: 'polygon',
-                  coords,
-                  color: '#f43f5e',
-                  opacity: 0.75,
-                  source: sourceLabel,
-                  description: pmDesc,
-                  comments: '',
-                  createdAt: '2026-12-31',
-                  updatedAt: '2026-12-31'
-                });
-              }
-            }
-          });
-        });
-
-        // Видаляємо старі KML-об'єкти перед оновленням
-        state.objects = state.objects.filter((o) => !o.id.startsWith('kml-'));
-        state.objects.push(...importedObjects);
-        state.kmlLoadedCount = importedObjects.length;
-        ensureLayerGroups();
-        renderObjects();
-        return importedObjects.length;
-      }
-
-      async function loadNetworkKml() {
-        const statusEl = document.getElementById('kmlStatusText');
-        const savedCfg = JSON.parse(localStorage.getItem(API_KEY_STORAGE) || '{}');
-        const proxy = (savedCfg.kmlProxy || state.kmlProxyUrl || '').trim();
-        const candidates = [
-          proxy ? `${proxy}${encodeURIComponent(KML_NETWORK_LINK_URL)}` : null,
-          KML_NETWORK_LINK_URL,
-          `https://api.allorigins.win/raw?url=${encodeURIComponent(KML_NETWORK_LINK_URL)}`
-        ].filter(Boolean);
-
-        statusEl.textContent = 'Завантаження NetworkLink KML...';
-
-        for (const url of candidates) {
-          try {
-            const resp = await fetch(url, { mode: 'cors' });
-            if (!resp.ok) continue;
-            const text = await resp.text();
-            if (!text.includes('<kml') && !text.includes('Placemark')) continue;
-            const count = parseKmlIntoLayers(text, 't.me/ukrliberatioo KML');
-            statusEl.textContent = `Завантажено ${count} об'єктів з KML`;
-            toast(`KML завантажено: ${count} об'єктів`);
-            return;
-          } catch (_) {
-            // Пробуємо наступний варіант
-          }
-        }
-
-        statusEl.textContent = 'CORS блокує прямий запит. Завантажте KML файл вручну або задайте проксі.';
-        document.getElementById('mapErrorBanner').classList.add('visible');
-        document.getElementById('mapErrorText').textContent =
-          'Google My Maps KML не віддав CORS-заголовки напряму. Натисніть «KML / JSON» у панелі шарів, щоб завантажити файл вручну.';
-      }
-
       function createSeedObjects() {
         const snap = HISTORICAL_SNAPSHOTS[state.timelineIndex];
-        return [
-          {
-            id: 'obj-frontline-demo',
-            name: 'Лінія фронту (Демонстрація)',
-            layerId: 'frontline',
+        const items = [];
+
+        // Державний кордон (схема)
+        items.push({
+          id: 'obj-border-ua',
+          name: 'Державний кордон України (схема)',
+          layerId: 'borders',
+          category: 'territorial',
+          reliability: 'Demonstration',
+          type: 'polyline',
+          coords: UKRAINE_BORDER_COORDS,
+          color: '#a78bfa',
+          opacity: 0.85,
+          source: 'Схематичний контур',
+          description: 'Схематичний кордон для орієнтування.',
+          comments: '',
+          createdAt: '2026-12-31',
+          updatedAt: '2026-12-31'
+        });
+
+        // Річки
+        RIVERS_DATA.forEach((r, idx) => {
+          items.push({
+            id: `obj-river-${idx}`,
+            name: r.name,
+            layerId: 'rivers',
             category: 'territorial',
-            reliability: 'Demonstration',
+            reliability: 'Verified',
             type: 'polyline',
-            coords: snap.line,
-            color: '#f43f5e',
-            opacity: 0.9,
-            source: 'Публічний OSINT демо-знімок',
-            description: 'Чітко позначена демонстраційна лінія.',
+            coords: r.coords,
+            color: '#38bdf8',
+            opacity: 0.85,
+            source: 'Географічний довідник',
+            description: `Основна водна артерія: ${r.name}`,
             comments: '',
             createdAt: '2026-12-31',
             updatedAt: '2026-12-31'
-          },
-          {
-            id: 'obj-kyiv-marker',
-            name: 'Опорний вузол Київ',
+          });
+        });
+
+        // Лінія фронту (демо)
+        items.push({
+          id: 'obj-frontline-demo',
+          name: 'Лінія фронту (Демонстрація)',
+          layerId: 'frontline',
+          category: 'territorial',
+          reliability: 'Demonstration',
+          type: 'polyline',
+          coords: snap.line,
+          color: '#f43f5e',
+          opacity: 0.92,
+          source: 'Демонстраційні дані',
+          description: 'Чітко позначена демонстраційна лінія.',
+          comments: '',
+          createdAt: '2026-12-31',
+          updatedAt: '2026-12-31'
+        });
+
+        // Міста та н.п. українською
+        REFERENCE_PLACES.forEach((p, idx) => {
+          items.push({
+            id: `obj-city-${idx}`,
+            name: p.name,
             layerId: 'settlements',
             category: 'settlements',
             reliability: 'Verified',
             type: 'marker',
-            coords: [50.4501, 30.5234],
+            coords: [p.lat, p.lng],
             color: '#38bdf8',
             opacity: 1,
-            source: 'Публічний географічний довідник',
-            description: 'Маркер столиці України.',
+            source: p.region,
+            description: `${p.type} · ${p.region}`,
             comments: '',
             createdAt: '2026-12-31',
             updatedAt: '2026-12-31'
-          }
-        ];
+          });
+        });
+
+        return items;
       }
 
       function renderObjects() {
@@ -900,9 +837,40 @@
           let leafletObj = null;
 
           if (obj.type === 'marker') {
-            leafletObj = L.circleMarker(obj.coords, { radius: 7, color: '#ffffff', weight: 1.5, fillColor: color, fillOpacity: opacity });
+            leafletObj = L.circleMarker(obj.coords, {
+              radius: obj.layerId === 'settlements' ? 5 : 7,
+              color: '#ffffff',
+              weight: 1.5,
+              fillColor: color,
+              fillOpacity: opacity
+            });
+            if (state.labelsEnabled && (obj.layerId === 'settlements' || obj.layerId === 'markers')) {
+              leafletObj.bindTooltip(obj.name, {
+                permanent: true,
+                direction: 'right',
+                offset: [6, 0],
+                className: 'map-label-tooltip'
+              });
+            }
           } else if (obj.type === 'polyline') {
-            leafletObj = L.polyline(obj.coords, { color, weight: 3.5, opacity });
+            const isBorder = obj.layerId === 'borders';
+            const isRiver = obj.layerId === 'rivers';
+            leafletObj = L.polyline(obj.coords, {
+              color,
+              weight: isBorder ? 2.2 : isRiver ? 2.4 : 3.5,
+              opacity,
+              dashArray: isBorder ? '7,5' : null
+            });
+            if (state.labelsEnabled && isRiver) {
+              const mid = obj.coords[Math.floor(obj.coords.length / 2)];
+              if (mid) {
+                leafletObj.bindTooltip(obj.name, {
+                  permanent: true,
+                  direction: 'center',
+                  className: 'map-label-tooltip map-label-river'
+                });
+              }
+            }
           } else if (obj.type === 'polygon' || obj.type === 'rectangle') {
             leafletObj = L.polygon(obj.coords, { color, weight: 2.5, opacity, fillOpacity: opacity * 0.35 });
           } else if (obj.type === 'circle') {
@@ -1270,6 +1238,13 @@
       });
       document.getElementById('closeRightBtn').addEventListener('click', () => document.getElementById('toggleRightBtn').click());
       document.getElementById('legendToggle').addEventListener('click', () => document.getElementById('legendBody').classList.toggle('collapsed'));
+
+      document.getElementById('toggleLabelsBtn').addEventListener('click', (e) => {
+        state.labelsEnabled = !state.labelsEnabled;
+        e.currentTarget.classList.toggle('active', state.labelsEnabled);
+        renderObjects();
+      });
+
       document.getElementById('toggleGridBtn').addEventListener('click', (e) => {
         state.gridEnabled = !state.gridEnabled; e.currentTarget.classList.toggle('active', state.gridEnabled);
         document.getElementById('graticuleOverlay').classList.toggle('active', state.gridEnabled);
@@ -1280,7 +1255,6 @@
       document.getElementById('fullscreenBtn').addEventListener('click', () => {
         if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.();
       });
-      document.getElementById('reloadKmlBtn').addEventListener('click', loadNetworkKml);
 
       const searchInput = document.getElementById('searchInput');
       const searchDropdown = document.getElementById('searchDropdown');
@@ -1290,14 +1264,14 @@
         const objMatches = state.objects.filter((o) => !query || o.name.toLowerCase().includes(query));
         let html = '';
         if (placeMatches.length) {
-          html += `<div class="search-section-label">Населені пункти та області</div>`;
+          html += `<div class="search-section-label">Міста та області</div>`;
           placeMatches.slice(0, 6).forEach((p) => {
             html += `<div class="search-item" data-lat="${p.lat}" data-lng="${p.lng}" data-name="${p.name}"><div><div class="search-item-title">${p.name}</div><div class="search-item-sub">${p.type} · ${p.region}</div></div><span class="search-item-sub">${p.lat.toFixed(2)}, ${p.lng.toFixed(2)}</span></div>`;
           });
         }
         if (objMatches.length) {
-          html += `<div class="search-section-label">Об'єкти (включно з KML)</div>`;
-          objMatches.slice(0, 6).forEach((o) => {
+          html += `<div class="search-section-label">Об'єкти</div>`;
+          objMatches.slice(0, 5).forEach((o) => {
             html += `<div class="search-item" data-obj="${o.id}"><span class="search-item-title">${o.name}</span><span class="search-item-sub">${o.type}</span></div>`;
           });
         }
@@ -1307,8 +1281,6 @@
           map.setView([parseFloat(el.dataset.lat), parseFloat(el.dataset.lng)], 9); searchDropdown.classList.remove('open');
         }));
         searchDropdown.querySelectorAll('[data-obj]').forEach((el) => el.addEventListener('click', () => {
-          const obj = state.objects.find((o) => o.id === el.dataset.obj);
-          if (obj?.type === 'marker') map.setView(obj.coords, 11);
           selectObject(el.dataset.obj, false); switchTab('props'); openRightPanel(); searchDropdown.classList.remove('open');
         }));
       }
@@ -1351,44 +1323,49 @@
         ensureLayerGroups(); renderLayersPanel(); toast(`Шар "${name}" додано`);
       });
 
-      document.getElementById('importLayerBtn').addEventListener('click', () => document.getElementById('importLayerFile').click());
-      document.getElementById('importLayerFile').addEventListener('change', (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
+      function importGeoOrKmlFile(file) {
         const reader = new FileReader();
         reader.onload = () => {
           const text = String(reader.result || '');
           if (file.name.toLowerCase().endsWith('.kml') || text.includes('<kml')) {
-            try {
-              pushHistory();
-              const count = parseKmlIntoLayers(text, file.name);
-              document.getElementById('kmlStatusText').textContent = `Файл ${file.name}: ${count} об'єктів`;
-              toast(`Імпортовано KML: ${count} об'єктів`);
-            } catch {
-              toast('Помилка читання KML файлу');
-            }
+            const xml = new DOMParser().parseFromString(text, 'text/xml');
+            const placemarks = [...xml.getElementsByTagName('Placemark')];
+            pushHistory();
+            placemarks.forEach((pm, i) => {
+              const name = (pm.getElementsByTagName('name')[0]?.textContent || `KML об'єкт ${i + 1}`).trim();
+              const pt = pm.getElementsByTagName('Point')[0]?.getElementsByTagName('coordinates')[0]?.textContent;
+              const ln = pm.getElementsByTagName('LineString')[0]?.getElementsByTagName('coordinates')[0]?.textContent;
+              const pg = pm.getElementsByTagName('Polygon')[0]?.getElementsByTagName('coordinates')[0]?.textContent;
+              const parseCoords = (txt) => (txt || '').trim().split(/\s+/).map((p) => p.split(',').map(Number)).filter(([lng, lat]) => Number.isFinite(lat) && Number.isFinite(lng)).map(([lng, lat]) => [lat, lng]);
+              if (pt && parseCoords(pt)[0]) {
+                state.objects.push({ id: 'kml-' + Date.now() + '-' + i, name, layerId: 'markers', category: 'reports', reliability: 'Unverified', type: 'marker', coords: parseCoords(pt)[0], color: '#10b981', opacity: 1, source: file.name, description: '', comments: '', createdAt: '2026-12-31', updatedAt: '2026-12-31' });
+              } else if (ln && parseCoords(ln).length >= 2) {
+                state.objects.push({ id: 'kml-' + Date.now() + '-' + i, name, layerId: 'frontline', category: 'territorial', reliability: 'Unverified', type: 'polyline', coords: parseCoords(ln), color: '#f43f5e', opacity: 0.9, source: file.name, description: '', comments: '', createdAt: '2026-12-31', updatedAt: '2026-12-31' });
+              } else if (pg && parseCoords(pg).length >= 3) {
+                state.objects.push({ id: 'kml-' + Date.now() + '-' + i, name, layerId: 'control', category: 'territorial', reliability: 'Unverified', type: 'polygon', coords: parseCoords(pg), color: '#f43f5e', opacity: 0.7, source: file.name, description: '', comments: '', createdAt: '2026-12-31', updatedAt: '2026-12-31' });
+              }
+            });
+            renderObjects();
+            toast(`Імпортовано з KML: ${placemarks.length}`);
             return;
           }
           try {
             const gj = JSON.parse(text);
-            const features = gj.type === 'FeatureCollection' ? gj.features : [gj];
-            pushHistory();
-            features.forEach((f, i) => {
-              if (f.geometry?.type === 'Point') {
-                const [lng, lat] = f.geometry.coordinates;
-                state.objects.push({
-                  id: 'imp-' + Date.now() + '-' + i, name: f.properties?.name || `Точка ${i + 1}`, layerId: 'user_objects',
-                  category: 'custom', reliability: 'Verified', type: 'marker', coords: [lat, lng],
-                  color: '#38bdf8', opacity: 1, source: file.name, description: '', comments: '',
-                  createdAt: new Date().toISOString().slice(0, 10), updatedAt: new Date().toISOString().slice(0, 10)
-                });
-              }
-            });
-            renderObjects(); toast(`Імпортовано: ${features.length}`);
+            if (Array.isArray(gj.objects)) {
+              state.objects = gj.objects;
+              if (Array.isArray(gj.layers)) state.layers = gj.layers;
+              renderObjects();
+              toast('Проєкт імпортовано');
+            }
           } catch { toast('Некоректний файл'); }
         };
         reader.readAsText(file);
-      });
+      }
+
+      document.getElementById('importLayerBtn').addEventListener('click', () => document.getElementById('importLayerFile').click());
+      document.getElementById('importLayerFile').addEventListener('change', (e) => { if (e.target.files?.[0]) importGeoOrKmlFile(e.target.files[0]); });
+      document.getElementById('importProjectBtn').addEventListener('click', () => document.getElementById('importProjectFile').click());
+      document.getElementById('importProjectFile').addEventListener('change', (e) => { if (e.target.files?.[0]) importGeoOrKmlFile(e.target.files[0]); });
 
       function downloadFile(filename, content, mime) {
         const blob = new Blob([content], { type: mime });
@@ -1427,7 +1404,7 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) { state.objects = createSeedObjects(); return; }
           const parsed = JSON.parse(raw);
-          state.projectName = parsed.name || 'Война в Украине 2026 (KML)';
+          state.projectName = parsed.name || 'Базовий OSINT проєкт';
           if (Array.isArray(parsed.layers) && parsed.layers.length) state.layers = parsed.layers;
           if (Array.isArray(parsed.objects) && parsed.objects.length) state.objects = parsed.objects;
           else state.objects = createSeedObjects();
@@ -1452,22 +1429,18 @@
           <div class="field"><label>Назва проєкту</label><input id="projNameInput" type="text" value="${state.projectName}" /></div>
           <div class="kv-box"><div class="kv-label">Об'єктів у сховищі</div><div class="kv-val">${state.objects.length} шт.</div></div>
         `, [
-          { label: 'Скинути демо-дані', className: 'danger', onClick: () => { pushHistory(); state.objects = createSeedObjects(); renderObjects(); modalBackdrop.classList.remove('open'); } },
+          { label: 'Скинути демо-дані', className: 'danger', onClick: () => { pushHistory(); state.layers = structuredClone(DEFAULT_LAYERS); state.objects = createSeedObjects(); renderObjects(); modalBackdrop.classList.remove('open'); toast('Скинуто до базових шарів UA'); } },
           { label: 'Зберегти', className: 'active', onClick: () => { state.projectName = document.getElementById('projNameInput').value || 'Без назви'; saveAutoProject(); modalBackdrop.classList.remove('open'); toast('Збережено'); } }
         ]);
       });
 
       document.getElementById('apiConfigBtn').addEventListener('click', () => {
         const saved = JSON.parse(localStorage.getItem(API_KEY_STORAGE) || '{}');
-        openModal('Налаштування KML / API', `
-          <p style="font-size:12px;color:var(--text-secondary);">Джерело: <code>${KML_NETWORK_LINK_URL}</code></p>
-          <div class="field"><label>CORS-проксі префікс (опціонально)</label><input id="kmlProxyInput" type="text" value="${saved.kmlProxy || ''}" placeholder="https://your-proxy/?url=" /></div>
-          <div class="field"><label>API-ключ тайлів (опціонально)</label><input id="apiKeyInput" type="password" value="${saved.tileKey || ''}" /></div>
+        openModal('Налаштування зовнішніх API', `
+          <p style="font-size:12px;color:var(--text-secondary);">Ключі не вшиті в код. Додаткові джерела потребують власного ключа.</p>
+          <div class="field"><label>API-ключ тайлів / супутника</label><input id="apiKeyInput" type="password" value="${saved.tileKey || ''}" placeholder="Необов'язково" /></div>
         `, [
-          { label: 'Зберегти та оновити KML', className: 'active', onClick: () => {
-            localStorage.setItem(API_KEY_STORAGE, JSON.stringify({ kmlProxy: document.getElementById('kmlProxyInput').value, tileKey: document.getElementById('apiKeyInput').value }));
-            modalBackdrop.classList.remove('open'); loadNetworkKml();
-          }}
+          { label: 'Зберегти', className: 'active', onClick: () => { localStorage.setItem(API_KEY_STORAGE, JSON.stringify({ tileKey: document.getElementById('apiKeyInput').value })); modalBackdrop.classList.remove('open'); toast('Збережено'); } }
         ]);
       });
 
@@ -1495,7 +1468,6 @@
       loadAutoProject();
       syncTimelineUI();
       updateBottomBar();
-      loadNetworkKml();
     })();
   </script>
 </body>
