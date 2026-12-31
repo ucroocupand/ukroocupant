@@ -1,1701 +1,2133 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>UKR-GEOINT // Tactical Geospatial Intelligence Platform</title>
 
-  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <!-- Leaflet Draw CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" />
+  <!-- Leaflet MarkerCluster CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+
+  <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 
-  <!-- Leaflet CSS -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <!-- Leaflet Draw CSS -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" crossorigin="" />
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            geo: {
-              bg: '#0b0e14',
-              panel: 'rgba(17, 22, 31, 0.88)',
-              surface: '#151b26',
-              border: 'rgba(255, 255, 255, 0.08)',
-              cyan: '#00e5ff',
-              amber: '#f59e0b',
-              crimson: '#ef4444',
-              emerald: '#10b981',
-            }
-          }
-        }
-      }
-    };
-  </script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <!-- Turf.js -->
+  <script src="https://unpkg.com/@turf/turf@6.5.0/turf.min.js"></script>
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Leaflet Draw JS -->
+  <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+  <!-- Leaflet MarkerCluster JS -->
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 
   <style>
-    /* Base Reset & Scrollbars */
+    :root {
+      --bg-void: #070a0f;
+      --bg-panel: rgba(13, 18, 28, 0.84);
+      --bg-panel-solid: #0d121c;
+      --bg-elevated: rgba(23, 32, 48, 0.9);
+      --bg-hover: rgba(56, 189, 248, 0.12);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.35);
+      --text-primary: #e2e8f0;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-cyan: #38bdf8;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --accent-violet: #a78bfa;
+      --glass-blur: blur(14px);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --topbar-h: 50px;
+      --bottombar-h: 30px;
+      --left-w: 276px;
+      --right-w: 320px;
+      --transition: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
     * {
       box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-    html, body {
       margin: 0;
       padding: 0;
-      width: 100vw;
-      height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
       overflow: hidden;
-      background-color: #0b0e14;
-      color: #e2e8f0;
-      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg-void);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+      user-select: none;
     }
 
-    /* Custom Scrollbar for Panels */
-    ::-webkit-scrollbar {
-      width: 5px;
-      height: 5px;
-    }
-    ::-webkit-scrollbar-track {
-      background: rgba(11, 14, 20, 0.4);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.14);
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(0, 229, 255, 0.4);
-    }
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.45); }
 
-    /* Glassmorphic Panel */
-    .glass-panel {
-      background: rgba(15, 20, 29, 0.88);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    /* Glow Accents */
-    .glow-cyan {
-      box-shadow: 0 0 12px rgba(0, 229, 255, 0.25);
-    }
-    .glow-amber {
-      box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
-    }
-    .glow-crimson {
-      box-shadow: 0 0 12px rgba(239, 68, 68, 0.25);
-    }
-
-    /* Leaflet Overrides for Dark Military Theme */
-    .leaflet-container {
-      background: #0b0e14 !important;
-      font-family: 'Inter', sans-serif !important;
-    }
-    .leaflet-control-zoom {
-      border: 1px solid rgba(255, 255, 255, 0.1) !important;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5) !important;
-    }
-    .leaflet-control-zoom a {
-      background: rgba(17, 22, 31, 0.9) !important;
-      color: #cbd5e1 !important;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-    }
-    .leaflet-control-zoom a:hover {
-      background: rgba(0, 229, 255, 0.15) !important;
-      color: #00e5ff !important;
-    }
-    .leaflet-control-attribution {
-      background: rgba(11, 14, 20, 0.75) !important;
-      color: #64748b !important;
-      font-size: 9px !important;
-    }
-    .leaflet-control-attribution a {
-      color: #94a3b8 !important;
-    }
-    .leaflet-popup-content-wrapper {
-      background: rgba(15, 20, 29, 0.95) !important;
-      color: #e2e8f0 !important;
-      border: 1px solid rgba(0, 229, 255, 0.25) !important;
-      border-radius: 10px !important;
-      backdrop-filter: blur(12px);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65) !important;
-    }
-    .leaflet-popup-tip {
-      background: rgba(15, 20, 29, 0.95) !important;
-      border: 1px solid rgba(0, 229, 255, 0.2);
-    }
-    .leaflet-draw-toolbar {
-      display: none !important; /* We trigger Leaflet.draw programmatically from our custom UI */
-    }
-    .leaflet-control-scale-line {
-      background: rgba(11, 14, 20, 0.8) !important;
-      border: 1px solid rgba(255, 255, 255, 0.25) !important;
-      border-top: none !important;
-      color: #94a3b8 !important;
-      font-family: 'JetBrains Mono', monospace !important;
-      font-size: 10px !important;
-    }
-
-    /* Tool Button Active State */
-    .tool-btn {
-      transition: all 0.18s ease;
-    }
-    .tool-btn.active {
-      background: rgba(0, 229, 255, 0.16);
-      color: #00e5ff;
-      border-color: rgba(0, 229, 255, 0.45);
-      box-shadow: inset 0 0 10px rgba(0, 229, 255, 0.15);
-    }
-
-    /* Basemap Pill Active */
-    .bm-pill.active {
-      background: rgba(0, 229, 255, 0.18);
-      color: #00e5ff;
-      border-color: rgba(0, 229, 255, 0.5);
-    }
-
-    /* Range Input Styling */
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      height: 4px;
-      background: rgba(255, 255, 255, 0.12);
-      border-radius: 999px;
-      outline: none;
-    }
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 13px;
-      height: 13px;
-      border-radius: 50%;
-      background: #00e5ff;
-      border: 2px solid #0b0e14;
-      cursor: pointer;
-      box-shadow: 0 0 8px rgba(0, 229, 255, 0.6);
-    }
-
-    /* Custom Marker Pulse */
-    .geo-marker-pin {
+    /* Top Navigation Bar */
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: var(--topbar-h);
+      z-index: 1000;
       display: flex;
       align-items: center;
-      justify-content: center;
-      border-radius: 9999px;
-      border: 2px solid rgba(255,255,255,0.85);
-      box-shadow: 0 2px 10px rgba(0,0,0,0.65);
-      transition: transform 0.15s ease;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 12px;
+      background: var(--bg-panel);
+      backdrop-filter: var(--glass-blur);
+      border-bottom: 1px solid var(--border-subtle);
     }
-    .geo-marker-pin:hover {
-      transform: scale(1.18);
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-shrink: 0;
+    }
+
+    .brand-badge {
+      width: 30px; height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(16, 185, 129, 0.14));
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      color: var(--accent-cyan);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.18);
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--accent-amber);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      max-width: 440px;
+      min-width: 140px;
+    }
+
+    .search-input-box {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(7, 10, 15, 0.72);
+      border: 1px solid var(--border-subtle);
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .search-input-box:focus-within {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.15);
+    }
+
+    .search-input-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-family: var(--font-sans);
+    }
+
+    .search-input-box input::placeholder { color: var(--text-muted); }
+
+    .search-dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0; right: 0;
+      max-height: 340px;
+      overflow-y: auto;
+      background: var(--bg-panel-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+      display: none;
+      z-index: 2000;
+    }
+
+    .search-dropdown.open { display: block; }
+
+    .search-section-label {
+      padding: 6px 10px;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.75);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .search-item {
+      padding: 8px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.07);
+      transition: background var(--transition);
+    }
+
+    .search-item:hover { background: var(--bg-hover); }
+
+    .search-item-title { font-size: 12.5px; font-weight: 500; }
+    .search-item-sub { font-size: 11px; color: var(--text-secondary); font-family: var(--font-mono); }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Buttons & Controls */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 31px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: rgba(23, 32, 48, 0.75);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      transition: all var(--transition);
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: var(--bg-hover);
+      color: #fff;
+    }
+
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+    }
+
+    .btn.danger:hover:not(:disabled) {
+      border-color: rgba(244, 63, 94, 0.6);
+      background: rgba(244, 63, 94, 0.16);
+      color: #fda4af;
+    }
+
+    .btn-icon {
+      width: 31px;
+      padding: 0;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      position: fixed;
+      top: var(--topbar-h);
+      bottom: var(--bottombar-h);
+      left: 0; right: 0;
+      overflow: hidden;
+    }
+
+    #map {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: #070c14;
+    }
+
+    /* Coordinate Grid Overlay */
+    .graticule-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 410;
+      opacity: 0;
+      transition: opacity var(--transition);
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.12) 1px, transparent 1px);
+      background-size: 90px 90px;
+    }
+
+    .graticule-overlay.active { opacity: 1; }
+
+    /* Side Panels */
+    .panel {
+      position: absolute;
+      top: 10px;
+      bottom: 10px;
+      z-index: 700;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-panel);
+      backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      transition: transform var(--transition), opacity var(--transition);
+      overflow: hidden;
+    }
+
+    .panel-left {
+      left: 10px;
+      width: var(--left-w);
+    }
+
+    .panel-left.collapsed {
+      transform: translateX(calc(-100% - 18px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .panel-right {
+      right: 10px;
+      width: var(--right-w);
+    }
+
+    .panel-right.collapsed {
+      transform: translateX(calc(100% + 18px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.55);
+    }
+
+    .panel-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-block {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Tool Grid */
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .tool-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.65);
+      color: var(--text-primary);
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: all var(--transition);
+      text-align: left;
+    }
+
+    .tool-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-hover);
+    }
+
+    .tool-btn.active {
+      border-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--accent-cyan);
+    }
+
+    /* Basemap Switcher */
+    .basemap-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+
+    .basemap-btn {
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.6);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition);
+      text-align: center;
+    }
+
+    .basemap-btn:hover { color: var(--text-primary); border-color: var(--border-strong); }
+    .basemap-btn.active {
+      color: var(--accent-cyan);
+      border-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.16);
+    }
+
+    /* Tabs in Right Panel */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 8px 10px 0;
+    }
+
+    .tab-btn {
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      background: transparent;
+      border: 1px solid transparent;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .tab-btn.active {
+      color: var(--accent-cyan);
+      border-bottom-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.08);
+      border-radius: 6px 6px 0 0;
+    }
+
+    /* Layer Items */
+    .layer-card {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      background: rgba(15, 23, 42, 0.62);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color var(--transition);
+    }
+
+    .layer-card:hover { border-color: rgba(148, 163, 184, 0.32); }
+
+    .layer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .layer-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .layer-name {
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .layer-count {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-secondary);
+    }
+
+    .layer-controls {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: center;
+      gap: 6px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-cyan);
+      cursor: pointer;
+      height: 4px;
+    }
+
+    input[type="color"] {
+      width: 22px;
+      height: 22px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    /* Properties Form */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: rgba(7, 10, 15, 0.78);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-family: var(--font-sans);
+      outline: none;
+    }
+
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    .field textarea { min-height: 64px; resize: vertical; }
+
+    .kv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .kv-box {
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      background: rgba(7, 10, 15, 0.65);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .kv-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
+    .kv-val { font-family: var(--font-mono); font-size: 11px; color: var(--accent-cyan); margin-top: 2px; word-break: break-all; }
+
+    /* Timeline Dock */
+    .timeline-dock {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 650;
+      width: min(700px, calc(100% - 40px));
+      background: var(--bg-panel);
+      backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 9px 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .timeline-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .timeline-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .timeline-date-readout {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .demo-pill {
+      font-size: 9.5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--accent-amber);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    /* Compact Legend */
+    .legend-box {
+      position: absolute;
+      bottom: 14px;
+      left: calc(var(--left-w) + 22px);
+      z-index: 620;
+      width: 218px;
+      background: var(--bg-panel);
+      backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      transition: left var(--transition);
+    }
+
+    body.left-collapsed .legend-box { left: 12px; }
+
+    .legend-header {
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .legend-body {
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+
+    .legend-body.collapsed { display: none; }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .legend-swatch {
+      width: 14px;
+      height: 10px;
+      border-radius: 2px;
+      flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+
+    /* Floating Panel Toggles */
+    .floating-toggles {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 640;
+      display: flex;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .floating-toggles .btn { pointer-events: auto; }
+
+    /* Bottom Bar */
+    .bottombar {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: var(--bottombar-h);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 12px;
+      background: var(--bg-panel);
+      backdrop-filter: var(--glass-blur);
+      border-top: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      overflow-x: auto;
+    }
+
+    .bottom-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      display: inline-block;
+      margin-right: 4px;
     }
 
     /* Context Menu */
-    #contextMenu {
-      display: none;
+    .context-menu {
       position: fixed;
-      z-index: 9999;
-      min-width: 210px;
+      z-index: 3000;
+      min-width: 190px;
+      background: var(--bg-panel-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.7);
+      padding: 4px;
+      display: none;
     }
 
-    /* Responsive slide-out panels */
-    @media (max-width: 1024px) {
-      #leftPanel {
-        position: fixed;
-        top: 52px;
-        bottom: 32px;
-        left: 0;
-        z-index: 1200;
-        transform: translateX(-100%);
-        transition: transform 0.25s ease;
-      }
-      #leftPanel.open {
-        transform: translateX(0);
-      }
-      #rightPanel {
-        position: fixed;
-        top: 52px;
-        bottom: 32px;
-        right: 0;
-        z-index: 1200;
-        transform: translateX(100%);
-        transition: transform 0.25s ease;
-      }
-      #rightPanel.open {
-        transform: translateX(0);
-      }
-    }
+    .context-menu.open { display: block; }
 
-    /* Measurement Tooltip */
-    .measure-label {
-      background: rgba(11, 14, 20, 0.92);
-      border: 1px solid #00e5ff;
-      color: #00e5ff;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      padding: 2px 7px;
+    .context-item {
+      padding: 7px 10px;
       border-radius: 4px;
-      white-space: nowrap;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      color: var(--text-primary);
+    }
+
+    .context-item:hover { background: var(--bg-hover); color: var(--accent-cyan); }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      top: calc(var(--topbar-h) + 12px);
+      right: calc(var(--right-w) + 24px);
+      z-index: 4000;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      pointer-events: none;
+    }
+
+    .toast {
+      padding: 9px 13px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-panel-solid);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-size: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
+      pointer-events: auto;
+    }
+
+    /* Basemap fallback banner */
+    .map-error-banner {
+      position: absolute;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 900;
+      background: rgba(127, 29, 29, 0.92);
+      border: 1px solid #f87171;
+      color: #fecaca;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .map-error-banner.visible { display: flex; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 15, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 5000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: min(520px, 100%);
+      background: var(--bg-panel-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+    }
+
+    .modal-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+
+    .modal-footer {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Leaflet dark popup polish */
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: rgba(13, 18, 28, 0.95) !important;
+      color: var(--text-primary) !important;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px !important;
+    }
+
+    /* Responsive Mobile */
+    @media (max-width: 900px) {
+      :root {
+        --left-w: min(86vw, 310px);
+        --right-w: min(90vw, 340px);
+      }
+      .brand-tag, .btn-label-hide { display: none; }
+      .legend-box { display: none; }
+      .timeline-dock { bottom: 68px; width: calc(100% - 20px); }
+      .toast-container { right: 12px; }
     }
   </style>
 </head>
-<body class="flex flex-col w-screen h-screen overflow-hidden select-none">
-
-  <!-- ==================== 1. TOP NAVIGATION BAR ==================== -->
-  <header class="glass-panel h-[52px] shrink-0 px-3 flex items-center justify-between gap-2 z-[1300] border-b border-white/10">
-    <!-- Left: Mobile Toggles + Logo -->
-    <div class="flex items-center gap-2 min-w-0">
-      <button id="btnToggleLeftMobile" class="lg:hidden p-1.5 rounded-md border border-white/10 text-slate-300 hover:text-cyan-400 hover:border-cyan-400/40" title="Toggle Tools">
-        <i data-lucide="wrench" class="w-4 h-4"></i>
-      </button>
-
-      <div class="flex items-center gap-2 shrink-0">
-        <div class="w-8 h-8 rounded-lg bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center glow-cyan">
-          <i data-lucide="crosshair" class="w-4 h-4 text-cyan-400"></i>
-        </div>
-        <div class="hidden sm:block leading-tight">
-          <div class="text-xs font-bold tracking-[0.14em] text-slate-100 flex items-center gap-1.5">
-            UKR-GEOINT
-            <span class="text-[10px] font-mono font-normal text-cyan-400 bg-cyan-500/10 border border-cyan-500/30 px-1.5 py-0.2 rounded">v2.4</span>
-          </div>
-          <div class="text-[9px] font-mono tracking-[0.18em] text-slate-400">TACTICAL PLATFORM</div>
-        </div>
-      </div>
-
-      <!-- Data Reliability Badge -->
-      <div class="hidden xl:flex items-center gap-1.5 ml-2 px-2 py-1 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-mono tracking-wider" title="All preloaded frontline & control overlays are generalized illustrative demonstration data.">
-        <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-        DEMONSTRATION DATA / PUBLIC SOURCES
+<body>
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge"><i data-lucide="radar" size="16"></i></div>
+      <div class="brand-title">
+        UKR-GEOINT
+        <span class="brand-tag">PUBLIC OSINT</span>
       </div>
     </div>
 
-    <!-- Center: Global Search Bar -->
-    <div class="relative flex-1 max-w-md mx-2">
-      <div class="relative flex items-center">
-        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none"></i>
-        <input
-          id="globalSearchInput"
-          type="text"
-          autocomplete="off"
-          placeholder="Search settlements, regions, markers..."
-          class="w-full h-8 pl-8 pr-8 rounded-lg bg-[#0b0e14]/80 border border-white/10 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-400/60 focus:ring-1 focus:ring-cyan-400/30 font-sans"
-        />
-        <button id="btnClearSearch" class="hidden absolute right-2 text-slate-500 hover:text-slate-200" title="Clear search">
-          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+    <div class="search-wrap">
+      <div class="search-input-box">
+        <i data-lucide="search" size="14" style="color: var(--text-muted)"></i>
+        <input id="searchInput" type="text" placeholder="Search settlements, regions, districts, objects..." autocomplete="off" />
+        <button id="clearSearchBtn" class="btn btn-icon" style="height:22px;width:22px;border:none;background:transparent;" title="Clear search">
+          <i data-lucide="x" size="13"></i>
         </button>
       </div>
-      <!-- Search Dropdown -->
-      <div id="searchDropdown" class="hidden absolute top-10 left-0 right-0 glass-panel rounded-lg shadow-2xl border border-white/10 max-h-72 overflow-y-auto z-[1500]"></div>
+      <div id="searchDropdown" class="search-dropdown"></div>
     </div>
 
-    <!-- Right: Basemap Quick Pills + Project Controls + API + Fullscreen -->
-    <div class="flex items-center gap-1.5 shrink-0">
-      <!-- Basemap Quick Pills (Desktop) -->
-      <div class="hidden md:flex items-center gap-1 p-0.5 rounded-lg bg-[#0b0e14]/70 border border-white/10">
-        <button data-basemap="dark" class="bm-pill active px-2 py-1 rounded text-[10px] font-medium text-slate-300 border border-transparent hover:text-white transition">Dark</button>
-        <button data-basemap="satellite" class="bm-pill px-2 py-1 rounded text-[10px] font-medium text-slate-300 border border-transparent hover:text-white transition">Sat</button>
-        <button data-basemap="topo" class="bm-pill px-2 py-1 rounded text-[10px] font-medium text-slate-300 border border-transparent hover:text-white transition">Topo</button>
-        <button data-basemap="standard" class="bm-pill px-2 py-1 rounded text-[10px] font-medium text-slate-300 border border-transparent hover:text-white transition">OSM</button>
-        <button data-basemap="minimal" class="bm-pill px-2 py-1 rounded text-[10px] font-medium text-slate-300 border border-transparent hover:text-white transition">Min</button>
-      </div>
-
-      <!-- Project Manager Button -->
-      <button id="btnOpenProjects" class="flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-200 transition" title="Project Management (Save, Load, Export, Import)">
-        <i data-lucide="folder-kanban" class="w-3.5 h-3.5 text-cyan-400"></i>
-        <span class="hidden sm:inline max-w-[110px] truncate font-medium" id="activeProjectNameLabel">Ukraine Ops Demo</span>
-      </button>
-
-      <!-- Quick Save -->
-      <button id="btnQuickSave" class="h-8 w-8 flex items-center justify-center rounded-lg bg-white/5 hover:bg-emerald-500/20 border border-white/10 hover:border-emerald-500/40 text-slate-300 hover:text-emerald-400 transition" title="Save Project Now (Ctrl+S)">
-        <i data-lucide="save" class="w-3.5 h-3.5"></i>
-      </button>
-
-      <!-- API Key Config -->
-      <button id="btnOpenApiConfig" class="h-8 w-8 flex items-center justify-center rounded-lg bg-white/5 hover:bg-amber-500/20 border border-white/10 hover:border-amber-500/40 text-slate-300 hover:text-amber-400 transition" title="External Map Provider & API Key Config">
-        <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
-      </button>
-
-      <!-- Timeline Toggle -->
-      <button id="btnToggleTimeline" class="h-8 w-8 flex items-center justify-center rounded-lg bg-cyan-500/15 border border-cyan-400/40 text-cyan-400 hover:bg-cyan-500/25 transition" title="Toggle Historical Timeline">
-        <i data-lucide="history" class="w-3.5 h-3.5"></i>
-      </button>
-
-      <!-- Fullscreen Toggle -->
-      <button id="btnFullscreen" class="h-8 w-8 flex items-center justify-center rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white transition" title="Toggle Fullscreen">
-        <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-      </button>
-
-      <!-- Mobile Right Panel Toggle -->
-      <button id="btnToggleRightMobile" class="lg:hidden p-1.5 rounded-md border border-white/10 text-slate-300 hover:text-cyan-400 hover:border-cyan-400/40" title="Toggle Layers & Properties">
-        <i data-lucide="layers" class="w-4 h-4"></i>
-      </button>
+    <div class="top-actions">
+      <button id="undoBtn" class="btn btn-icon" title="Undo (Ctrl+Z)" disabled><i data-lucide="undo-2" size="14"></i></button>
+      <button id="redoBtn" class="btn btn-icon" title="Redo (Ctrl+Y)" disabled><i data-lucide="redo-2" size="14"></i></button>
+      <button id="projectsBtn" class="btn" title="Projects & Storage"><i data-lucide="folder-kanban" size="14"></i><span class="btn-label-hide">Projects</span></button>
+      <button id="apiConfigBtn" class="btn btn-icon" title="External API Config"><i data-lucide="key-round" size="14"></i></button>
+      <button id="fullscreenBtn" class="btn btn-icon" title="Fullscreen"><i data-lucide="maximize-2" size="14"></i></button>
     </div>
   </header>
 
-  <!-- ==================== 2. MAIN WORKSPACE ==================== -->
-  <div class="relative flex-1 flex overflow-hidden">
+  <!-- Workspace -->
+  <main class="workspace">
+    <div id="map"></div>
+    <div id="graticuleOverlay" class="graticule-overlay"></div>
 
-    <!-- LEFT-SIDE TOOLS PANEL -->
-    <aside id="leftPanel" class="glass-panel w-[56px] shrink-0 flex flex-col items-center py-2.5 gap-1.5 border-r border-white/10 z-[1100] overflow-y-auto">
-      <div class="text-[8px] font-mono text-slate-500 tracking-widest uppercase mb-0.5">NAV</div>
-      <button data-tool="select" class="tool-btn active w-9 h-9 rounded-lg border border-transparent flex items-center justify-center text-slate-300 hover:bg-white/10" title="Select / Pan (Esc)">
-        <i data-lucide="mouse-pointer-2" class="w-4 h-4"></i>
-      </button>
+    <div id="mapErrorBanner" class="map-error-banner">
+      <i data-lucide="alert-triangle" size="15"></i>
+      <span id="mapErrorText">Basemap provider unavailable. Switch basemap or check connection.</span>
+    </div>
 
-      <div class="w-7 h-px bg-white/10 my-1"></div>
-      <div class="text-[8px] font-mono text-slate-500 tracking-widest uppercase mb-0.5">DRAW</div>
+    <!-- Floating Panel Toggles -->
+    <div class="floating-toggles">
+      <button id="toggleLeftBtn" class="btn active"><i data-lucide="wrench" size="13"></i>Tools</button>
+      <button id="toggleRightBtn" class="btn active"><i data-lucide="layers" size="13"></i>Layers & Inspector</button>
+    </div>
 
-      <button data-tool="marker" class="tool-btn w-9 h-9 rounded-lg border border-transparent flex items-center justify-center text-slate-300 hover:bg-white/10" title="Place Marker">
-        <i data-lucide="map-pin" class="w-4 h-4"></i>
-      </button>
-      <button data-tool="polyline" class="tool-btn w-9 h-9 rounded-lg border border-transparent flex items-center justify-center text-slate-300 hover:bg-white/10" title="Draw Line / Route">
-        <i data-lucide="spline" class="w-4 h-4"></i>
-      </button>
-      <button data-tool="polygon" class="tool-btn w-9 h-9 rounded-lg border border-transparent flex items-center justify-center text-slate-300 hover:bg-white/10" title="Draw Polygon / Zone">
-        <i data-lucide="pentagon" class="w-4 h-4"></i>
-      </button>
-      <button data-tool="rectangle" class="tool-btn w-9 h-9 rounded-lg border border-transparent flex items-center justify-center text-slate-300 hover:bg-white/10" title="Draw Rectangle">
-        <i data-lucide="square" class="w-4 h-4"></i>
-      </button>
-      <button data-tool="circle" class="tool-btn w-9 h-9 rounded-lg border border-transparent flex items-center justify-center text-slate-300 hover:bg-white/10" title="Draw Circle / Radius">
-        <i data-lucide="circle" class="w-4 h-4"></i>
-      </button>
+    <!-- Left Panel: Tools & Basemaps -->
+    <aside id="leftPanel" class="panel panel-left">
+      <div class="panel-header">
+        <span class="panel-title"><i data-lucide="crosshair" size="14"></i>Tactical Controls</span>
+        <button id="closeLeftBtn" class="btn btn-icon" style="height:24px;width:24px;"><i data-lucide="chevron-left" size="14"></i></button>
+      </div>
+      <div class="panel-body">
+        <!-- Basemaps -->
+        <div class="section-block">
+          <div class="section-label">Basemap Mode</div>
+          <div class="basemap-list" id="basemapList">
+            <button class="basemap-btn active" data-basemap="satellite">Satellite</button>
+            <button class="basemap-btn" data-basemap="dark">Dark Tactical</button>
+            <button class="basemap-btn" data-basemap="topo">Topographic</button>
+            <button class="basemap-btn" data-basemap="standard">Standard</button>
+            <button class="basemap-btn" data-basemap="minimal" style="grid-column: span 2;">Minimal</button>
+          </div>
+        </div>
 
-      <div class="w-7 h-px bg-white/10 my-1"></div>
-      <div class="text-[8px] font-mono text-slate-500 tracking-widest uppercase mb-0.5">EDIT</div>
+        <!-- Drawing & Editing -->
+        <div class="section-block">
+          <div class="section-label">Object Editor (My Maps)</div>
+          <div class="tool-grid">
+            <button class="tool-btn active" data-tool="select"><i data-lucide="mouse-pointer" size="13"></i>Select</button>
+            <button class="tool-btn" data-tool="marker"><i data-lucide="map-pin" size="13"></i>Marker</button>
+            <button class="tool-btn" data-tool="polyline"><i data-lucide="minus" size="13"></i>Line</button>
+            <button class="tool-btn" data-tool="polygon"><i data-lucide="pentagon" size="13"></i>Polygon</button>
+            <button class="tool-btn" data-tool="rectangle"><i data-lucide="square" size="13"></i>Rectangle</button>
+            <button class="tool-btn" data-tool="circle"><i data-lucide="circle" size="13"></i>Circle</button>
+            <button class="tool-btn" data-tool="edit"><i data-lucide="edit-3" size="13"></i>Edit Vertices</button>
+            <button class="tool-btn" id="duplicateSelectedBtn"><i data-lucide="copy" size="13"></i>Duplicate</button>
+          </div>
+        </div>
 
-      <button id="btnEditSelected" class="tool-btn w-9 h-9 rounded-lg border border-transparent flex items-center justify-center text-slate-300 hover:bg-white/10" title="Edit Vertices / Move Selected">
-        <i data-lucide="edit-3" class="w-4 h-4"></i>
-      </button>
-      <button id="btnDuplicateSelected" class="tool-btn w-9 h-9 rounded-lg border border-transparent flex items-center justify-center text-slate-300 hover:bg-white/10" title="Duplicate Selected Object">
-        <i data-lucide="copy" class="w-4 h-4"></i>
-      </button>
-      <button id="btnDeleteSelected" class="tool-btn w-9 h-9 rounded-lg border border-transparent flex items-center justify-center text-rose-400 hover:bg-rose-500/20" title="Delete Selected Object">
-        <i data-lucide="trash-2" class="w-4 h-4"></i>
-      </button>
+        <!-- Measurements -->
+        <div class="section-block">
+          <div class="section-label">Turf.js Measurements</div>
+          <div class="tool-grid">
+            <button class="tool-btn" data-tool="measure-dist"><i data-lucide="ruler" size="13"></i>Distance</button>
+            <button class="tool-btn" data-tool="measure-area"><i data-lucide="scan" size="13"></i>Area / Perim</button>
+          </div>
+          <div id="measureReadout" class="kv-box" style="display:none;">
+            <div class="kv-label">Active Measurement</div>
+            <div class="kv-val" id="measureValue">—</div>
+          </div>
+        </div>
 
-      <div class="w-7 h-px bg-white/10 my-1"></div>
-      <div class="text-[8px] font-mono text-slate-500 tracking-widest uppercase mb-0.5">MEAS</div>
+        <!-- Map Overlays -->
+        <div class="section-block">
+          <div class="section-label">Map Overlays</div>
+          <div class="tool-grid">
+            <button class="tool-btn" id="toggleGridBtn"><i data-lucide="grid" size="13"></i>Coord Grid</button>
+            <button class="tool-btn" id="toggleClusterBtn"><i data-lucide="scatter-chart" size="13"></i>Clustering</button>
+          </div>
+        </div>
 
-      <button data-tool="measure-distance" class="tool-btn w-9 h-9 rounded-lg border border-transparent flex items-center justify-center text-amber-400 hover:bg-amber-500/15" title="Measure Distance (Turf.js)">
-        <i data-lucide="ruler" class="w-4 h-4"></i>
-      </button>
-      <button data-tool="measure-area" class="tool-btn w-9 h-9 rounded-lg border border-transparent flex items-center justify-center text-amber-400 hover:bg-amber-500/15" title="Measure Area & Perimeter (Turf.js)">
-        <i data-lucide="scan" class="w-4 h-4"></i>
-      </button>
-      <button data-tool="coord-picker" class="tool-btn w-9 h-9 rounded-lg border border-transparent flex items-center justify-center text-cyan-400 hover:bg-cyan-500/15" title="Coordinate Picker">
-        <i data-lucide="crosshair" class="w-4 h-4"></i>
-      </button>
-
-      <div class="w-7 h-px bg-white/10 my-1"></div>
-
-      <button id="btnUndo" class="w-9 h-9 rounded-lg border border-transparent flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 disabled:opacity-30" title="Undo (Ctrl+Z)">
-        <i data-lucide="undo-2" class="w-4 h-4"></i>
-      </button>
-      <button id="btnRedo" class="w-9 h-9 rounded-lg border border-transparent flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 disabled:opacity-30" title="Redo (Ctrl+Y)">
-        <i data-lucide="redo-2" class="w-4 h-4"></i>
-      </button>
-      <button id="btnToggleGrid" class="tool-btn w-9 h-9 rounded-lg border border-transparent flex items-center justify-center text-slate-300 hover:bg-white/10 mt-auto" title="Toggle Coordinate Grid (Graticule)">
-        <i data-lucide="grid-3x3" class="w-4 h-4"></i>
-      </button>
+        <!-- Selection Actions -->
+        <div class="section-block">
+          <div class="section-label">Selection & Bulk</div>
+          <div class="tool-grid">
+            <button class="tool-btn" id="selectAllBtn"><i data-lucide="check-square" size="13"></i>Select All</button>
+            <button class="tool-btn" id="deleteSelectedBtn" style="color:#fda4af;"><i data-lucide="trash-2" size="13"></i>Delete Sel.</button>
+          </div>
+        </div>
+      </div>
     </aside>
 
-    <!-- CENTRAL INTERACTIVE MAP -->
-    <main class="relative flex-1 h-full overflow-hidden">
-      <div id="map" class="w-full h-full"></div>
-
-      <!-- Tile Error Banner -->
-      <div id="tileErrorBanner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-[1050] glass-panel border border-rose-500/40 bg-rose-950/80 text-rose-200 px-3 py-1.5 rounded-lg text-xs flex items-center gap-2 shadow-lg">
-        <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-400 shrink-0"></i>
-        <span id="tileErrorText">Tile provider unavailable. Try switching basemap mode.</span>
+    <!-- Right Panel: Layers, Properties, Export -->
+    <aside id="rightPanel" class="panel panel-right">
+      <div class="panel-header">
+        <span class="panel-title"><i data-lucide="sliders" size="14"></i>Inspector & Layers</span>
+        <button id="closeRightBtn" class="btn btn-icon" style="height:24px;width:24px;"><i data-lucide="chevron-right" size="14"></i></button>
       </div>
 
-      <!-- Floating Active Tool / Measurement Readout -->
-      <div id="measureBanner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-[1050] glass-panel border border-amber-400/50 px-3.5 py-2 rounded-lg text-xs flex items-center gap-3 shadow-2xl">
-        <div class="flex items-center gap-2 text-amber-400 font-mono">
-          <i data-lucide="ruler" class="w-3.5 h-3.5"></i>
-          <span id="measureOutput">Click map to start measuring...</span>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="layers">Layers</button>
+        <button class="tab-btn" data-tab="props">Properties</button>
+        <button class="tab-btn" data-tab="export">Export</button>
+      </div>
+
+      <div class="panel-body" id="tabLayers">
+        <div style="display:flex;gap:6px;">
+          <button id="addCustomLayerBtn" class="btn" style="flex:1;"><i data-lucide="plus" size="13"></i>Custom Layer</button>
+          <button id="importLayerBtn" class="btn" title="Import GeoJSON Layer"><i data-lucide="upload" size="13"></i>Import</button>
+          <input type="file" id="importLayerFile" accept=".geojson,.json" style="display:none;" />
         </div>
-        <button id="btnFinishMeasure" class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 text-[10px] font-medium">Finish</button>
-        <button id="btnCancelMeasure" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-slate-300 text-[10px]">Cancel</button>
+        <div id="layersContainer" style="display:flex;flex-direction:column;gap:7px;"></div>
       </div>
 
-      <!-- Mobile Basemap Switcher -->
-      <div class="md:hidden absolute top-3 left-3 z-[1000]">
-        <select id="mobileBasemapSelect" class="glass-panel text-[11px] text-slate-200 rounded-md px-2 py-1 border border-white/15 focus:outline-none">
-          <option value="dark">Dark Tactical</option>
-          <option value="satellite">Satellite</option>
-          <option value="topo">Topographic</option>
-          <option value="standard">Standard OSM</option>
-          <option value="minimal">Minimal</option>
-        </select>
-      </div>
-
-      <!-- Compact Collapsible Map Legend -->
-      <div id="mapLegend" class="absolute bottom-4 left-3 z-[1000] glass-panel rounded-lg border border-white/10 shadow-xl w-52 overflow-hidden transition-all">
-        <button id="btnToggleLegend" class="w-full px-3 py-2 flex items-center justify-between text-[10px] font-mono uppercase tracking-widest text-slate-300 hover:text-cyan-400">
-          <span class="flex items-center gap-1.5"><i data-lucide="list" class="w-3 h-3"></i> Map Legend</span>
-          <i data-lucide="chevron-down" id="legendChevron" class="w-3.5 h-3.5 transition-transform"></i>
-        </button>
-        <div id="legendBody" class="px-3 pb-2.5 space-y-1.5 text-[11px] border-t border-white/5 pt-2">
-          <div class="flex items-center gap-2"><span class="w-4 h-0.5 bg-red-500 shadow-[0_0_6px_#ef4444]"></span><span class="text-slate-300">Frontline (Demo)</span></div>
-          <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-red-500/25 border border-red-500/70"></span><span class="text-slate-300">Occupied Zone (Demo)</span></div>
-          <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-amber-500/25 border border-amber-500/70"></span><span class="text-slate-300">Contested / Gray (Demo)</span></div>
-          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400 border border-white"></span><span class="text-slate-300">Major Settlements</span></div>
-          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-indigo-400 border border-white"></span><span class="text-slate-300">Oblast Centers</span></div>
-          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 border border-white"></span><span class="text-slate-300">Info / Infra Markers</span></div>
-          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 border border-white"></span><span class="text-slate-300">User-Created Objects</span></div>
+      <div class="panel-body" id="tabProps" style="display:none;">
+        <div id="noSelectionMsg" style="color:var(--text-muted);font-size:12px;padding:12px;border:1px dashed var(--border-subtle);border-radius:var(--radius-sm);">
+          Select an object on the map (or double-click it) to inspect and edit its properties.
         </div>
-      </div>
-
-      <!-- HISTORICAL TIMELINE BAR (Docked at bottom of map canvas) -->
-      <div id="timelineBar" class="absolute bottom-4 left-1/2 -translate-x-1/2 z-[1010] glass-panel rounded-xl border border-white/10 shadow-2xl px-3 py-2 w-[92%] max-w-2xl">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-          <div class="flex items-center gap-2">
-            <span class="text-[10px] font-mono uppercase tracking-wider text-cyan-400 flex items-center gap-1">
-              <i data-lucide="history" class="w-3 h-3"></i> Historical Timeline
-            </span>
-            <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">DEMO DATA</span>
+        <div id="propsForm" style="display:none;flex-direction:column;gap:9px;">
+          <div class="field">
+            <label>Name</label>
+            <input id="propName" type="text" />
           </div>
-          <div class="flex items-center gap-2">
-            <span id="timelineDateDisplay" class="font-mono text-xs font-semibold text-white">2026-12-31</span>
-            <input type="date" id="timelineDatePicker" min="2022-02-24" max="2026-12-31" value="2026-12-31" class="bg-[#0b0e14] border border-white/15 rounded px-1.5 py-0.5 text-[10px] font-mono text-slate-200 focus:outline-none focus:border-cyan-400" />
+          <div class="field">
+            <label>Category</label>
+            <select id="propCategory">
+              <option value="settlements">Settlements</option>
+              <option value="territorial">General Territorial Info</option>
+              <option value="historical">Historical Events</option>
+              <option value="infrastructure">Infrastructure</option>
+              <option value="reports">Information Reports</option>
+              <option value="custom">Custom User Objects</option>
+            </select>
           </div>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <!-- Controls -->
-          <div class="flex items-center gap-1">
-            <button id="btnTimelinePrev" class="p-1 rounded hover:bg-white/10 text-slate-300 hover:text-cyan-400" title="Previous Snapshot">
-              <i data-lucide="skip-back" class="w-3.5 h-3.5"></i>
-            </button>
-            <button id="btnTimelinePlay" class="p-1.5 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-400 border border-cyan-400/40" title="Play / Pause Timeline">
-              <i data-lucide="play" id="timelinePlayIcon" class="w-3.5 h-3.5"></i>
-            </button>
-            <button id="btnTimelineNext" class="p-1 rounded hover:bg-white/10 text-slate-300 hover:text-cyan-400" title="Next Snapshot">
-              <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i>
-            </button>
+          <div class="field">
+            <label>Reliability Status</label>
+            <select id="propReliability">
+              <option value="Verified">Verified Public Source</option>
+              <option value="Unverified">Unverified Report</option>
+              <option value="Historical">Historical Record</option>
+              <option value="Demonstration">Demonstration Data</option>
+            </select>
           </div>
-
-          <!-- Slider -->
-          <input type="range" id="timelineSlider" min="0" max="5" step="1" value="5" class="flex-1" />
-
-          <!-- Speed Selector -->
-          <select id="timelineSpeed" class="bg-[#0b0e14] border border-white/15 rounded px-1.5 py-0.5 text-[10px] font-mono text-slate-300 focus:outline-none" title="Playback Speed">
-            <option value="2000">0.5x</option>
-            <option value="1200" selected>1x</option>
-            <option value="600">2x</option>
-          </select>
-        </div>
-        <div id="timelineSnapshotNote" class="text-[10px] text-slate-400 mt-1 truncate">
-          Current generalized illustrative demonstration state.
-        </div>
-      </div>
-    </main>
-
-    <!-- RIGHT-SIDE LAYERS & PROPERTIES PANEL -->
-    <aside id="rightPanel" class="glass-panel w-[300px] shrink-0 flex flex-col border-l border-white/10 z-[1100] overflow-hidden">
-      <!-- Tab Header -->
-      <div class="flex border-b border-white/10 shrink-0">
-        <button data-rtab="layers" class="rtab-btn flex-1 py-2.5 text-xs font-medium flex items-center justify-center gap-1.5 border-b-2 border-cyan-400 text-cyan-400 bg-cyan-500/5">
-          <i data-lucide="layers" class="w-3.5 h-3.5"></i> Layers
-        </button>
-        <button data-rtab="properties" class="rtab-btn flex-1 py-2.5 text-xs font-medium flex items-center justify-center gap-1.5 border-b-2 border-transparent text-slate-400 hover:text-slate-200">
-          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Properties
-        </button>
-      </div>
-
-      <!-- TAB 1: LAYERS -->
-      <div id="tabLayers" class="flex-1 overflow-y-auto p-3 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Layer Hierarchy</span>
-          <button id="btnAddCustomLayer" class="text-[10px] flex items-center gap-1 px-2 py-1 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-400 border border-cyan-400/30 transition">
-            <i data-lucide="plus" class="w-3 h-3"></i> New Layer
-          </button>
-        </div>
-        <div id="layersListContainer" class="space-y-2"></div>
-      </div>
-
-      <!-- TAB 2: PROPERTIES -->
-      <div id="tabProperties" class="hidden flex-1 overflow-y-auto p-3 space-y-3">
-        <div id="propertiesEmptyState" class="text-center py-12 px-4">
-          <i data-lucide="mouse-pointer-click" class="w-8 h-8 text-slate-600 mx-auto mb-2"></i>
-          <p class="text-xs text-slate-400">Select an object on the map (or double-click any drawn feature) to inspect and edit its intelligence properties.</p>
-        </div>
-
-        <form id="propertiesForm" class="hidden space-y-3">
-          <div class="flex items-center justify-between border-b border-white/10 pb-2">
-            <span class="text-[10px] font-mono uppercase tracking-wider text-cyan-400">Object Telemetry</span>
-            <span id="propReliabilityBadge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">USER</span>
-          </div>
-
-          <div>
-            <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Name</label>
-            <input type="text" id="propName" class="w-full h-8 px-2.5 rounded-md bg-[#0b0e14] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-400" />
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Category</label>
-              <select id="propCategory" class="w-full h-8 px-2 rounded-md bg-[#0b0e14] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-400">
-                <option value="Custom">Custom</option>
-                <option value="Settlement">Settlement</option>
-                <option value="Infrastructure">Infrastructure</option>
-                <option value="Information Report">Info Report</option>
-                <option value="Historical Event">Historical</option>
-                <option value="Territorial Zone">Territorial Zone</option>
-              </select>
+          <div class="kv-grid">
+            <div class="field">
+              <label>Color</label>
+              <input id="propColor" type="color" style="width:100%;height:32px;" />
             </div>
-            <div>
-              <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Reliability</label>
-              <select id="propReliability" class="w-full h-8 px-2 rounded-md bg-[#0b0e14] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-400">
-                <option value="VERIFIED">Verified</option>
-                <option value="UNVERIFIED">Unverified</option>
-                <option value="HISTORICAL">Historical</option>
-                <option value="DEMO">Demo Data</option>
-              </select>
+            <div class="field">
+              <label>Opacity</label>
+              <input id="propOpacity" type="range" min="0.1" max="1" step="0.05" />
             </div>
           </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Color</label>
-              <div class="flex items-center gap-2">
-                <input type="color" id="propColor" class="w-8 h-8 rounded bg-transparent border border-white/15 cursor-pointer" />
-                <span id="propColorHex" class="font-mono text-[10px] text-slate-400">#00e5ff</span>
-              </div>
+          <div class="field">
+            <label>Information Source</label>
+            <input id="propSource" type="text" placeholder="e.g. Public OSINT / Official Bulletin" />
+          </div>
+          <div class="field">
+            <label>Description</label>
+            <textarea id="propDesc"></textarea>
+          </div>
+          <div class="field">
+            <label>Comments</label>
+            <textarea id="propComments" style="min-height:48px;"></textarea>
+          </div>
+          <div class="kv-grid">
+            <div class="kv-box">
+              <div class="kv-label">Length / Perimeter</div>
+              <div class="kv-val" id="propLength">—</div>
             </div>
-            <div>
-              <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Opacity (<span id="propOpacityVal">80%</span>)</label>
-              <input type="range" id="propOpacity" min="0.1" max="1" step="0.05" value="0.8" class="w-full mt-2.5" />
+            <div class="kv-box">
+              <div class="kv-label">Area</div>
+              <div class="kv-val" id="propArea">—</div>
             </div>
           </div>
-
-          <div>
-            <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Description / Notes</label>
-            <textarea id="propDescription" rows="3" class="w-full p-2 rounded-md bg-[#0b0e14] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-400 resize-none"></textarea>
+          <div class="kv-box">
+            <div class="kv-label">Coordinates / Metadata</div>
+            <div class="kv-val" id="propCoords">—</div>
           </div>
-
-          <div>
-            <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Information Source</label>
-            <input type="text" id="propSource" placeholder="e.g., Public OSINT / User Entry" class="w-full h-8 px-2.5 rounded-md bg-[#0b0e14] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-400" />
+          <div style="display:flex;gap:6px;">
+            <button id="savePropsBtn" class="btn active" style="flex:1;"><i data-lucide="check" size="13"></i>Apply</button>
+            <button id="deletePropObjBtn" class="btn danger"><i data-lucide="trash-2" size="13"></i></button>
           </div>
+        </div>
+      </div>
 
-          <!-- Geospatial Metrics (Turf.js) -->
-          <div class="p-2.5 rounded-lg bg-[#0b0e14]/70 border border-white/10 space-y-1.5 font-mono text-[10px]">
-            <div class="flex justify-between"><span class="text-slate-500">Coords:</span><span id="propCoords" class="text-cyan-400 text-right">--</span></div>
-            <div class="flex justify-between"><span class="text-slate-500">Metrics:</span><span id="propMetrics" class="text-amber-400 text-right">--</span></div>
-            <div class="flex justify-between"><span class="text-slate-500">Created:</span><span id="propCreated" class="text-slate-300">--</span></div>
-            <div class="flex justify-between"><span class="text-slate-500">Modified:</span><span id="propModified" class="text-slate-300">--</span></div>
-          </div>
-
-          <!-- Action Buttons -->
-          <div class="grid grid-cols-2 gap-2 pt-1">
-            <button type="button" id="propBtnDuplicate" class="h-8 rounded-md bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-200 flex items-center justify-center gap-1.5">
-              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Duplicate
-            </button>
-            <button type="button" id="propBtnDelete" class="h-8 rounded-md bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs text-rose-400 flex items-center justify-center gap-1.5">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
-            </button>
-          </div>
-        </form>
+      <div class="panel-body" id="tabExport" style="display:none;">
+        <div class="section-label">Export Current Project</div>
+        <button id="exportGeoJsonBtn" class="btn"><i data-lucide="file-json" size="14"></i>Export GeoJSON</button>
+        <button id="exportJsonBtn" class="btn"><i data-lucide="braces" size="14"></i>Export Project JSON</button>
+        <button id="exportCsvBtn" class="btn"><i data-lucide="table" size="14"></i>Export CSV</button>
+        <button id="exportPngBtn" class="btn"><i data-lucide="camera" size="14"></i>Export Map Info / Snapshot</button>
+        <div class="section-label" style="margin-top:8px;">Import Project</div>
+        <button id="importProjectBtn" class="btn"><i data-lucide="folder-open" size="14"></i>Import JSON / GeoJSON</button>
+        <input type="file" id="importProjectFile" accept=".json,.geojson" style="display:none;" />
       </div>
     </aside>
-  </div>
 
-  <!-- ==================== 3. BOTTOM INFORMATION BAR ==================== -->
-  <footer class="glass-panel h-[30px] shrink-0 px-3 flex items-center justify-between text-[10px] font-mono text-slate-400 border-t border-white/10 z-[1300] overflow-x-auto whitespace-nowrap gap-4">
-    <div class="flex items-center gap-4">
-      <div class="flex items-center gap-1.5 text-slate-300">
-        <i data-lucide="clock" class="w-3 h-3 text-cyan-400"></i>
-        <span>UTC: <strong id="clockUtc" class="text-white">--:--:--</strong></span>
-        <span class="text-slate-600">|</span>
-        <span>EET: <strong id="clockLocal" class="text-white">--:--:--</strong></span>
+    <!-- Compact Legend -->
+    <div class="legend-box">
+      <div class="legend-header" id="legendToggle">
+        <span><i data-lucide="list" size="12" style="vertical-align:-2px;margin-right:5px;"></i>Legend</span>
+        <i data-lucide="chevron-down" size="13"></i>
       </div>
-      <div class="hidden sm:flex items-center gap-1.5">
-        <i data-lucide="compass" class="w-3 h-3 text-amber-400"></i>
-        <span>CURSOR: <strong id="cursorCoords" class="text-cyan-400">48.5000°N, 31.5000°E</strong></span>
-      </div>
-      <div class="hidden md:flex items-center gap-1.5">
-        <span>ZOOM: <strong id="mapZoomDisplay" class="text-white">6</strong></span>
+      <div class="legend-body" id="legendBody">
+        <div class="legend-row"><span class="legend-swatch" style="background:#f43f5e;"></span>Frontline (Demo)</div>
+        <div class="legend-row"><span class="legend-swatch" style="background:rgba(244,63,94,0.35);"></span>Territorial Control</div>
+        <div class="legend-row"><span class="legend-swatch" style="background:#38bdf8;"></span>Settlements</div>
+        <div class="legend-row"><span class="legend-swatch" style="background:#a78bfa;"></span>Admin Boundaries</div>
+        <div class="legend-row"><span class="legend-swatch" style="background:#f59e0b;"></span>Fortifications (General)</div>
+        <div class="legend-row"><span class="legend-swatch" style="background:#10b981;"></span>Info Markers / Custom</div>
       </div>
     </div>
 
-    <div class="flex items-center gap-4">
-      <div class="flex items-center gap-1.5">
-        <i data-lucide="layers" class="w-3 h-3 text-emerald-400"></i>
-        <span>ACTIVE LAYERS: <strong id="activeLayersCount" class="text-white">0</strong></span>
+    <!-- Historical Timeline Dock -->
+    <div class="timeline-dock">
+      <div class="timeline-top">
+        <div class="timeline-controls">
+          <button id="tlPrevBtn" class="btn btn-icon" style="height:26px;width:26px;" title="Previous date"><i data-lucide="skip-back" size="13"></i></button>
+          <button id="tlPlayBtn" class="btn btn-icon active" style="height:26px;width:26px;" title="Play / Pause"><i data-lucide="play" size="13"></i></button>
+          <button id="tlNextBtn" class="btn btn-icon" style="height:26px;width:26px;" title="Next date"><i data-lucide="skip-forward" size="13"></i></button>
+          <select id="tlSpeed" class="btn" style="height:26px;padding:0 6px;font-size:11px;">
+            <option value="1800">0.5x</option>
+            <option value="1000" selected>1.0x</option>
+            <option value="500">2.0x</option>
+          </select>
+        </div>
+        <div class="timeline-date-readout">
+          <span id="tlDateLabel">2024-06-01</span>
+          <span class="demo-pill">DEMONSTRATION DATA</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <input id="tlCalendar" type="date" class="btn" style="height:26px;padding:0 6px;font-size:11px;font-family:var(--font-mono);" />
+          <button id="tlCompareBtn" class="btn" style="height:26px;font-size:11px;">Compare</button>
+        </div>
       </div>
-      <div class="hidden lg:flex items-center gap-1.5">
-        <span>DATA UPDATE: <strong class="text-amber-400">DEMO SNAPSHOT 2026-12-31</strong></span>
-      </div>
-      <div id="saveStatus" class="flex items-center gap-1.5 text-emerald-400">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-        <span>SYNCED</span>
-      </div>
+      <input id="tlSlider" type="range" min="0" max="3" value="3" step="1" />
+    </div>
+  </main>
+
+  <!-- Bottom Information Bar -->
+  <footer class="bottombar">
+    <div class="bottom-group">
+      <span><span class="status-dot"></span><span id="statusText">READY</span></span>
+      <span id="clockLocal">UTC/LOCAL: --:--:--</span>
+      <span id="cursorCoords">CURSOR: 48.3794° N, 31.1656° E</span>
+      <span id="scaleReadout">SCALE: 1:2,500,000</span>
+    </div>
+    <div class="bottom-group">
+      <span id="activeLayersCount">LAYERS: 0/0</span>
+      <span id="dataUpdatedReadout">DATA UPDATED: 2026-12-31 (DEMO)</span>
     </div>
   </footer>
 
-  <!-- ==================== 4. RIGHT-CLICK CONTEXT MENU ==================== -->
-  <div id="contextMenu" class="glass-panel rounded-lg border border-white/15 shadow-2xl py-1.5 text-xs text-slate-200">
-    <div id="ctxCoordsHeader" class="px-3 py-1 text-[10px] font-mono text-cyan-400 border-b border-white/10 mb-1">--</div>
-    <button data-ctx="copy-coords" class="w-full px-3 py-1.5 text-left hover:bg-white/10 flex items-center gap-2"><i data-lucide="clipboard-copy" class="w-3.5 h-3.5 text-slate-400"></i> Copy Coordinates</button>
-    <button data-ctx="add-marker" class="w-full px-3 py-1.5 text-left hover:bg-white/10 flex items-center gap-2"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-400"></i> Add Marker Here</button>
-    <button data-ctx="measure-from" class="w-full px-3 py-1.5 text-left hover:bg-white/10 flex items-center gap-2"><i data-lucide="ruler" class="w-3.5 h-3.5 text-amber-400"></i> Measure Distance From Here</button>
-    <button data-ctx="center-here" class="w-full px-3 py-1.5 text-left hover:bg-white/10 flex items-center gap-2"><i data-lucide="crosshair" class="w-3.5 h-3.5 text-cyan-400"></i> Center Map Here</button>
+  <!-- Context Menu -->
+  <div id="contextMenu" class="context-menu">
+    <div class="context-item" id="ctxAddMarker"><i data-lucide="map-pin" size="13"></i>Drop Marker Here</div>
+    <div class="context-item" id="ctxCopyCoords"><i data-lucide="copy" size="13"></i>Copy Coordinates</div>
+    <div class="context-item" id="ctxCenter"><i data-lucide="crosshair" size="13"></i>Center Map Here</div>
   </div>
 
-  <!-- ==================== 5. PROJECT MANAGEMENT MODAL ==================== -->
-  <div id="projectsModal" class="hidden fixed inset-0 z-[2000] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass-panel w-full max-w-lg rounded-xl border border-white/15 shadow-2xl overflow-hidden">
-      <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <i data-lucide="folder-kanban" class="w-4 h-4 text-cyan-400"></i>
-          <h3 class="text-sm font-semibold text-white">Project Management & Data</h3>
-        </div>
-        <button id="btnCloseProjects" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <div class="p-4 space-y-4">
-        <!-- Create New Project -->
-        <div class="flex gap-2">
-          <input type="text" id="newProjectName" placeholder="New project name..." class="flex-1 h-9 px-3 rounded-lg bg-[#0b0e14] border border-white/15 text-xs text-white focus:outline-none focus:border-cyan-400" />
-          <button id="btnCreateProject" class="px-3 h-9 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-400 text-xs font-medium flex items-center gap-1.5">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Create
-          </button>
-        </div>
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
 
-        <!-- Saved Projects List -->
-        <div>
-          <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-2">Saved Local Projects</div>
-          <div id="projectsList" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
-        </div>
-
-        <!-- Export / Import -->
-        <div class="border-t border-white/10 pt-3">
-          <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-2">Export & Import Data</div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <button id="btnExportGeoJSON" class="h-8 rounded-md bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-slate-200 flex items-center justify-center gap-1">
-              <i data-lucide="download" class="w-3 h-3 text-cyan-400"></i> GeoJSON
-            </button>
-            <button id="btnExportJSON" class="h-8 rounded-md bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-slate-200 flex items-center justify-center gap-1">
-              <i data-lucide="file-json" class="w-3 h-3 text-amber-400"></i> JSON
-            </button>
-            <button id="btnExportCSV" class="h-8 rounded-md bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-slate-200 flex items-center justify-center gap-1">
-              <i data-lucide="table" class="w-3 h-3 text-emerald-400"></i> CSV
-            </button>
-            <label class="h-8 rounded-md bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/30 text-[11px] text-cyan-300 flex items-center justify-center gap-1 cursor-pointer">
-              <i data-lucide="upload" class="w-3 h-3"></i> Import
-              <input type="file" id="importFileInput" accept=".json,.geojson" class="hidden" />
-            </label>
-          </div>
-        </div>
+  <!-- Modal -->
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="modalTitle">Modal</span>
+        <button id="modalClose" class="btn btn-icon" style="height:24px;width:24px;"><i data-lucide="x" size="13"></i></button>
       </div>
+      <div id="modalBody" class="modal-body"></div>
+      <div id="modalFooter" class="modal-footer"></div>
     </div>
   </div>
 
-  <!-- ==================== 6. API CONFIG MODAL ==================== -->
-  <div id="apiConfigModal" class="hidden fixed inset-0 z-[2000] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass-panel w-full max-w-md rounded-xl border border-white/15 shadow-2xl overflow-hidden">
-      <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <i data-lucide="key-round" class="w-4 h-4 text-amber-400"></i>
-          <h3 class="text-sm font-semibold text-white">External Map Provider Config</h3>
-        </div>
-        <button id="btnCloseApiConfig" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <div class="p-4 space-y-3 text-xs">
-        <p class="text-slate-400">Connect custom tile providers (e.g., Mapbox, MapTiler, Sentinel Hub). Keys are stored locally in your browser.</p>
-        <div>
-          <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Custom Tile URL Template</label>
-          <input type="text" id="cfgTileUrl" placeholder="https://api.maptiler.com/maps/streets/{z}/{x}/{y}.png?key={API_KEY}" class="w-full h-8 px-2.5 rounded-md bg-[#0b0e14] border border-white/15 text-xs text-white focus:outline-none focus:border-amber-400" />
-        </div>
-        <div>
-          <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">API Key</label>
-          <input type="password" id="cfgApiKey" placeholder="Paste API key (optional)" class="w-full h-8 px-2.5 rounded-md bg-[#0b0e14] border border-white/15 text-xs text-white focus:outline-none focus:border-amber-400" />
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button id="btnSaveApiConfig" class="px-3 py-1.5 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 font-medium">Save Config</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== 7. TOAST NOTIFICATIONS ==================== -->
-  <div id="toastContainer" class="fixed bottom-12 right-4 z-[3000] flex flex-col gap-2 pointer-events-none"></div>
-
-  <!-- ==================== EXTERNAL LIBRARIES ==================== -->
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js" crossorigin=""></script>
-  <script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-
-  <!-- ==================== APPLICATION LOGIC ==================== -->
   <script>
-    (() => {
+    (function () {
       'use strict';
 
-      // ============================================================
-      // 1. STATE & CONFIGURATION
-      // ============================================================
       const STORAGE_KEY = 'ukr_geoint_projects_v1';
-      const ACTIVE_PROJECT_KEY = 'ukr_geoint_active_project_v1';
-      const SEARCH_HISTORY_KEY = 'ukr_geoint_search_history_v1';
-      const API_CONFIG_KEY = 'ukr_geoint_api_config_v1';
+      const API_KEY_STORAGE = 'ukr_geoint_api_cfg_v1';
 
-      const state = {
-        map: null,
-        basemaps: {},
-        currentBasemap: 'dark',
-        gridLayer: null,
-        gridVisible: false,
-        activeTool: 'select',
-        selectedObjectId: null,
-        editHandler: null,
-        activeDrawHandler: null,
-        contextLatLng: null,
-        measurePoints: [],
-        measureLayerGroup: null,
-        projects: [],
-        activeProjectId: null,
-        undoStack: [],
-        redoStack: [],
-        searchHistory: [],
-        timelineIndex: 5,
-        timelinePlaying: false,
-        timelineTimer: null,
-        // Layer metadata & Leaflet FeatureGroups
-        layers: [
-          { id: 'frontline', name: 'Frontline (Demo)', color: '#ef4444', opacity: 0.9, visible: true, system: true, group: null },
-          { id: 'control', name: 'Territorial Control (Demo)', color: '#ef4444', opacity: 0.25, visible: true, system: true, group: null },
-          { id: 'settlements', name: 'Major Settlements', color: '#00e5ff', opacity: 0.95, visible: true, system: true, group: null },
-          { id: 'regions', name: 'Oblast Centers', color: '#818cf8', opacity: 0.9, visible: true, system: true, group: null },
-          { id: 'infomarkers', name: 'Information Markers', color: '#f59e0b', opacity: 0.95, visible: true, system: true, group: null },
-          { id: 'user', name: 'User-Created Objects', color: '#10b981', opacity: 0.9, visible: true, system: true, group: null },
-        ],
-      };
-
-      // ============================================================
-      // 2. DEMONSTRATION DATA (GENERALIZED / ILLUSTRATIVE ONLY)
-      // ============================================================
-      const DEMO_SETTLEMENTS = [
-        { name: 'Kyiv', lat: 50.4501, lng: 30.5234, desc: 'Capital of Ukraine. Major political, economic, and transport hub.', pop: '2.9M+' },
-        { name: 'Kharkiv', lat: 49.9935, lng: 36.2304, desc: 'Second-largest city in Ukraine, northeastern region.', pop: '1.4M+' },
-        { name: 'Odesa', lat: 46.4825, lng: 30.7233, desc: 'Major Black Sea port city in southern Ukraine.', pop: '1.0M+' },
-        { name: 'Dnipro', lat: 48.4647, lng: 35.0462, desc: 'Key industrial and logistics center on the Dnipro River.', pop: '980K+' },
-        { name: 'Lviv', lat: 49.8397, lng: 24.0297, desc: 'Major cultural and transit center in western Ukraine.', pop: '720K+' },
-        { name: 'Zaporizhzhia', lat: 47.8388, lng: 35.1396, desc: 'Industrial center along the lower Dnipro River.', pop: '710K+' },
-        { name: 'Mykolaiv', lat: 46.9750, lng: 31.9946, desc: 'Southern shipbuilding and river-port city.', pop: '470K+' },
-        { name: 'Kherson', lat: 46.6354, lng: 32.6169, desc: 'Southern regional center on the right bank of the Dnipro.', pop: '280K+' },
-        { name: 'Khmelnytskyi', lat: 49.4230, lng: 26.9871, desc: 'Regional center in western-central Ukraine.', pop: '275K+' },
-        { name: 'Poltava', lat: 49.5883, lng: 34.5514, desc: 'Central-eastern oblast administrative center.', pop: '280K+' },
-        { name: 'Sumy', lat: 50.9077, lng: 34.7981, desc: 'Northeastern regional center.', pop: '260K+' },
-        { name: 'Chernihiv', lat: 51.4982, lng: 31.2893, desc: 'Northern historic regional center.', pop: '285K+' },
-      ];
-
-      const DEMO_OBLAST_CENTERS = [
-        { name: 'Vinnytsia Oblast', lat: 49.2331, lng: 28.4682 },
-        { name: 'Lutsk (Volyn)', lat: 50.7472, lng: 25.3254 },
-        { name: 'Zhytomyr Oblast', lat: 50.2547, lng: 28.6587 },
-        { name: 'Uzhhorod (Zakarpattia)', lat: 48.6208, lng: 22.2879 },
-        { name: 'Ivano-Frankivsk', lat: 48.9226, lng: 24.7111 },
-        { name: 'Kropyvnytskyi', lat: 48.5079, lng: 32.2623 },
-        { name: 'Rivne Oblast', lat: 50.6199, lng: 26.2516 },
-        { name: 'Ternopil Oblast', lat: 49.5535, lng: 25.5948 },
-        { name: 'Cherkasy Oblast', lat: 49.4444, lng: 32.0598 },
-        { name: 'Chernivtsi Oblast', lat: 48.2921, lng: 25.9358 },
-      ];
-
-      const DEMO_INFO_MARKERS = [
-        { name: 'Dnipro Hydro Corridor', lat: 47.87, lng: 35.09, cat: 'Infrastructure', desc: 'Generalized energy infrastructure reference marker (publicly known river crossing).' },
-        { name: 'Western Transit Hub', lat: 49.84, lng: 24.03, cat: 'Information Report', desc: 'Public humanitarian and rail transit corridor reference point.' },
-        { name: 'Black Sea Maritime Zone', lat: 46.20, lng: 30.80, cat: 'Territorial Zone', desc: 'Illustrative maritime grain corridor monitoring reference.' },
-      ];
-
-      // Generalized illustrative historical timeline snapshots (DEMO DATA ONLY)
+      // Historical snapshots (explicitly labeled DEMONSTRATION DATA)
       const HISTORICAL_SNAPSHOTS = [
         {
-          date: '2022-03-15',
-          note: 'DEMO DATA: Generalized early 2022 illustrative frontline snapshot.',
-          line: [[51.4, 30.3], [50.7, 30.2], [50.6, 31.3], [50.9, 34.0], [50.1, 36.4], [49.2, 37.2], [48.1, 37.8], [47.2, 36.5], [46.7, 32.6]],
-          zone: [[51.4, 30.3], [50.7, 30.2], [50.6, 31.3], [50.9, 34.0], [50.1, 36.4], [49.2, 37.2], [48.1, 37.8], [47.2, 36.5], [46.7, 32.6], [45.0, 34.0], [45.0, 39.0], [51.6, 39.0]],
+          date: '2022-05-01',
+          label: 'Snapshot Alpha (Demo)',
+          line: [[47.10, 37.55], [47.85, 37.95], [48.88, 38.05], [49.85, 37.65], [50.35, 36.45]]
         },
         {
-          date: '2022-06-01',
-          note: 'DEMO DATA: Generalized mid-2022 eastern/southern illustrative line.',
-          line: [[50.1, 36.5], [49.4, 37.0], [48.9, 37.8], [48.3, 37.9], [47.7, 37.0], [47.3, 35.6], [46.9, 33.4], [46.7, 32.3]],
-          zone: [[50.1, 36.5], [49.4, 37.0], [48.9, 37.8], [48.3, 37.9], [47.7, 37.0], [47.3, 35.6], [46.9, 33.4], [46.7, 32.3], [45.0, 34.0], [45.0, 39.8], [50.0, 39.8]],
+          date: '2023-03-01',
+          label: 'Snapshot Bravo (Demo)',
+          line: [[47.05, 37.10], [47.72, 36.65], [48.28, 37.75], [48.95, 38.12], [49.95, 37.90]]
         },
         {
-          date: '2022-11-15',
-          note: 'DEMO DATA: Generalized late-2022 illustrative line following river axis.',
-          line: [[49.8, 37.7], [49.2, 37.9], [48.7, 38.0], [48.1, 37.7], [47.6, 36.5], [47.4, 35.2], [46.7, 33.1], [46.5, 32.6]],
-          zone: [[49.8, 37.7], [49.2, 37.9], [48.7, 38.0], [48.1, 37.7], [47.6, 36.5], [47.4, 35.2], [46.7, 33.1], [46.5, 32.6], [45.0, 34.0], [45.0, 39.8], [49.9, 39.8]],
+          date: '2024-01-15',
+          label: 'Snapshot Charlie (Demo)',
+          line: [[47.02, 36.95], [47.55, 35.95], [48.18, 37.35], [48.88, 38.00], [50.02, 38.10]]
         },
         {
-          date: '2023-09-01',
-          note: 'DEMO DATA: Generalized 2023 illustrative territorial reference.',
-          line: [[49.7, 37.8], [49.0, 38.0], [48.5, 37.9], [47.9, 37.5], [47.5, 36.2], [47.4, 35.3], [46.8, 33.2], [46.5, 32.7]],
-          zone: [[49.7, 37.8], [49.0, 38.0], [48.5, 37.9], [47.9, 37.5], [47.5, 36.2], [47.4, 35.3], [46.8, 33.2], [46.5, 32.7], [45.0, 34.0], [45.0, 39.8], [49.8, 39.8]],
-        },
-        {
-          date: '2024-11-01',
-          note: 'DEMO DATA: Generalized late-2024 illustrative demonstration line.',
-          line: [[50.2, 36.9], [49.6, 37.7], [49.0, 37.9], [48.4, 37.6], [47.8, 37.0], [47.5, 35.9], [47.3, 35.2], [46.6, 32.7]],
-          zone: [[50.2, 36.9], [49.6, 37.7], [49.0, 37.9], [48.4, 37.6], [47.8, 37.0], [47.5, 35.9], [47.3, 35.2], [46.6, 32.7], [45.0, 34.0], [45.0, 39.8], [50.2, 39.8]],
-        },
-        {
-          date: '2026-12-31',
-          note: 'DEMO DATA: Current illustrative placeholder state. Not live operational intelligence.',
-          line: [[50.1, 36.9], [49.5, 37.6], [48.9, 37.8], [48.3, 37.5], [47.8, 36.8], [47.5, 35.8], [47.3, 35.1], [46.6, 32.8]],
-          zone: [[50.1, 36.9], [49.5, 37.6], [48.9, 37.8], [48.3, 37.5], [47.8, 36.8], [47.5, 35.8], [47.3, 35.1], [46.6, 32.8], [45.0, 34.0], [45.0, 39.8], [50.1, 39.8]],
-        },
+          date: '2024-06-01',
+          label: 'Snapshot Delta (Demo)',
+          line: [[47.00, 36.85], [47.48, 35.75], [48.12, 37.18], [48.85, 37.92], [50.08, 38.22]]
+        }
       ];
 
-      // ============================================================
-      // 3. UTILITIES (TOASTS, FORMATTING, IDS)
-      // ============================================================
-      function uid(prefix = 'obj') {
-        return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      }
+      // Public reference settlements & regions (for search & markers)
+      const REFERENCE_PLACES = [
+        { name: 'Kyiv', type: 'Settlements', lat: 50.4501, lng: 30.5234, region: 'Kyiv Oblast' },
+        { name: 'Kharkiv', type: 'Settlements', lat: 49.9935, lng: 36.2304, region: 'Kharkiv Oblast' },
+        { name: 'Odesa', type: 'Settlements', lat: 46.4825, lng: 30.7233, region: 'Odesa Oblast' },
+        { name: 'Lviv', type: 'Settlements', lat: 49.8397, lng: 24.0297, region: 'Lviv Oblast' },
+        { name: 'Dnipro', type: 'Settlements', lat: 48.4647, lng: 35.0462, region: 'Dnipropetrovsk Oblast' },
+        { name: 'Zaporizhzhia', type: 'Settlements', lat: 47.8388, lng: 35.1396, region: 'Zaporizhzhia Oblast' },
+        { name: 'Khmelnytskyi', type: 'Settlements', lat: 49.4230, lng: 26.9871, region: 'Khmelnytskyi Oblast' },
+        { name: 'Donetsk Oblast', type: 'Regions', lat: 48.0159, lng: 37.8028, region: 'Administrative Region' },
+        { name: 'Kherson Oblast', type: 'Regions', lat: 46.6354, lng: 32.6169, region: 'Administrative Region' }
+      ];
 
-      function showToast(msg, type = 'info') {
-        const container = document.getElementById('toastContainer');
-        const colors = {
-          info: 'border-cyan-400/40 text-cyan-200 bg-[#11161f]/95',
-          success: 'border-emerald-400/40 text-emerald-200 bg-[#0d1f19]/95',
-          warning: 'border-amber-400/40 text-amber-200 bg-[#1f180d]/95',
-          error: 'border-rose-400/40 text-rose-200 bg-[#1f0d12]/95',
-        };
-        const el = document.createElement('div');
-        el.className = `pointer-events-auto glass-panel px-3.5 py-2 rounded-lg border text-xs shadow-xl flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
-        el.innerHTML = `<span>${msg}</span>`;
-        container.appendChild(el);
-        setTimeout(() => {
-          el.style.opacity = '0';
-          el.style.transform = 'translateY(8px)';
-          setTimeout(() => el.remove(), 300);
-        }, 3200);
-      }
+      const DEFAULT_LAYERS = [
+        { id: 'frontline', name: 'Frontline (Demo)', visible: true, opacity: 0.9, color: '#f43f5e' },
+        { id: 'control', name: 'Territorial Control (Demo)', visible: true, opacity: 0.3, color: '#f43f5e' },
+        { id: 'settlements', name: 'Settlements', visible: true, opacity: 0.95, color: '#38bdf8' },
+        { id: 'admin', name: 'Administrative Boundaries', visible: true, opacity: 0.7, color: '#a78bfa' },
+        { id: 'fortifications', name: 'Fortifications (General)', visible: true, opacity: 0.75, color: '#f59e0b' },
+        { id: 'markers', name: 'Information Markers', visible: true, opacity: 1, color: '#10b981' },
+        { id: 'user_objects', name: 'User-Created Objects', visible: true, opacity: 0.85, color: '#38bdf8' },
+        { id: 'historical', name: 'Historical Configurations', visible: true, opacity: 0.7, color: '#fb7185' }
+      ];
 
-      function formatDD(lat, lng) {
-        const ns = lat >= 0 ? 'N' : 'S';
-        const ew = lng >= 0 ? 'E' : 'W';
-        return `${Math.abs(lat).toFixed(4)}°${ns}, ${Math.abs(lng).toFixed(4)}°${ew}`;
-      }
+      const state = {
+        currentBasemap: 'satellite', // Satellite as default
+        activeTool: 'select',
+        activeTab: 'layers',
+        selectedIds: new Set(),
+        layers: structuredClone(DEFAULT_LAYERS),
+        objects: [],
+        history: [],
+        redoStack: [],
+        timelineIndex: HISTORICAL_SNAPSHOTS.length - 1,
+        timelinePlaying: false,
+        timelineTimer: null,
+        compareIndex: 0,
+        compareActive: false,
+        clustering: true,
+        gridEnabled: false,
+        projectName: 'Default OSINT Project',
+        searchHistory: [],
+        contextLatLng: null,
+        measurePoints: [],
+        measureMode: null
+      };
 
-      function formatDMS(deg, isLat) {
-        const abs = Math.abs(deg);
-        const d = Math.floor(abs);
-        const mFloat = (abs - d) * 60;
-        const m = Math.floor(mFloat);
-        const s = ((mFloat - m) * 60).toFixed(1);
-        const dir = isLat ? (deg >= 0 ? 'N' : 'S') : (deg >= 0 ? 'E' : 'W');
-        return `${d}°${m}'${s}"${dir}`;
-      }
+      // Initialize Leaflet Map
+      const map = L.map('map', {
+        center: [48.3794, 31.1656],
+        zoom: 6,
+        zoomControl: true,
+        preferCanvas: true
+      });
 
-      function formatDateTime(iso) {
-        if (!iso) return '--';
-        const d = new Date(iso);
-        return d.toISOString().replace('T', ' ').slice(0, 16) + 'Z';
-      }
+      const basemaps = {
+        satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Esri World Imagery',
+          maxZoom: 19
+        }),
+        dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          attribution: 'CARTO Dark',
+          maxZoom: 19
+        }),
+        topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+          attribution: 'OpenTopoMap',
+          maxZoom: 17
+        }),
+        standard: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: 'OpenStreetMap',
+          maxZoom: 19
+        }),
+        minimal: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png', {
+          attribution: 'CARTO Minimal',
+          maxZoom: 19
+        })
+      };
 
-      // ============================================================
-      // 4. MAP INITIALIZATION & BASEMAPS
-      // ============================================================
-      function initMap() {
-        state.map = L.map('map', {
-          center: [48.5, 31.5],
-          zoom: 6,
-          zoomControl: true,
-          minZoom: 3,
-          maxZoom: 18,
-          doubleClickZoom: false,
+      // Attach tile error handling
+      Object.values(basemaps).forEach((layer) => {
+        layer.on('tileerror', () => {
+          const banner = document.getElementById('mapErrorBanner');
+          banner.classList.add('visible');
         });
-
-        L.control.scale({ imperial: false, metric: true, position: 'bottomright' }).addTo(state.map);
-
-        const tileOpts = { maxZoom: 19, crossOrigin: true };
-        state.basemaps = {
-          dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-            ...tileOpts,
-            attribution: '&copy; OSM &copy; CARTO',
-          }),
-          satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-            ...tileOpts,
-            attribution: '&copy; Esri World Imagery',
-          }),
-          topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-            ...tileOpts,
-            attribution: '&copy; OpenTopoMap',
-          }),
-          standard: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            ...tileOpts,
-            attribution: '&copy; OpenStreetMap',
-          }),
-          minimal: L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-            ...tileOpts,
-            attribution: '&copy; OSM &copy; CARTO',
-          }),
-        };
-
-        // Attach tile error handling
-        Object.values(state.basemaps).forEach((layer) => {
-          layer.on('tileerror', () => {
-            document.getElementById('tileErrorBanner').classList.remove('hidden');
-          });
-          layer.on('load', () => {
-            document.getElementById('tileErrorBanner').classList.add('hidden');
-          });
+        layer.on('tileload', () => {
+          const banner = document.getElementById('mapErrorBanner');
+          banner.classList.remove('visible');
         });
+      });
 
-        state.basemaps.dark.addTo(state.map);
+      // Set initial Satellite basemap
+      basemaps.satellite.addTo(map);
 
-        // Initialize Layer Groups
+      // Layer groups
+      const layerGroups = {};
+      const clusterGroup = L.markerClusterGroup({ maxClusterRadius: 42 });
+      map.addLayer(clusterGroup);
+
+      const measureLayer = L.featureGroup().addTo(map);
+      const compareLayer = L.featureGroup().addTo(map);
+      const objectLeafletMap = new Map();
+
+      function ensureLayerGroups() {
         state.layers.forEach((l) => {
-          l.group = L.featureGroup().addTo(state.map);
-        });
-        state.measureLayerGroup = L.layerGroup().addTo(state.map);
-
-        // Build Coordinate Grid (Graticule)
-        buildCoordinateGrid();
-
-        // Populate Demo Layers
-        populateDemoData();
-        renderHistoricalSnapshot(state.timelineIndex);
-
-        // Map Events
-        state.map.on('mousemove', (e) => {
-          const { lat, lng } = e.latlng;
-          document.getElementById('cursorCoords').textContent = `${formatDD(lat, lng)}`;
-        });
-
-        state.map.on('zoomend', () => {
-          document.getElementById('mapZoomDisplay').textContent = state.map.getZoom();
-        });
-
-        state.map.on('click', (e) => {
-          hideContextMenu();
-          if (state.activeTool === 'coord-picker') {
-            const text = `${formatDD(e.latlng.lat, e.latlng.lng)} | ${formatDMS(e.latlng.lat, true)} ${formatDMS(e.latlng.lng, false)}`;
-            showToast(`Picked: ${text}`, 'info');
-            copyToClipboard(`${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`);
-          } else if (state.activeTool === 'measure-distance' || state.activeTool === 'measure-area') {
-            addMeasurePoint(e.latlng);
+          if (!layerGroups[l.id]) {
+            layerGroups[l.id] = L.featureGroup();
+            if (l.visible) layerGroups[l.id].addTo(map);
           }
         });
-
-        state.map.on('contextmenu', (e) => {
-          e.originalEvent.preventDefault();
-          state.contextLatLng = e.latlng;
-          const menu = document.getElementById('contextMenu');
-          document.getElementById('ctxCoordsHeader').textContent = formatDD(e.latlng.lat, e.latlng.lng);
-          menu.style.display = 'block';
-          const x = Math.min(e.originalEvent.clientX, window.innerWidth - 220);
-          const y = Math.min(e.originalEvent.clientY, window.innerHeight - 160);
-          menu.style.left = `${x}px`;
-          menu.style.top = `${y}px`;
-        });
-
-        state.map.on(L.Draw.Event.CREATED, handleDrawCreated);
       }
 
-      function switchBasemap(key) {
-        if (!state.basemaps[key]) return;
-        Object.values(state.basemaps).forEach((l) => state.map.removeLayer(l));
-        state.basemaps[key].addTo(state.map);
-        state.currentBasemap = key;
-        document.getElementById('tileErrorBanner').classList.add('hidden');
-
-        document.querySelectorAll('.bm-pill').forEach((btn) => {
-          btn.classList.toggle('active', btn.dataset.basemap === key);
-        });
-        document.getElementById('mobileBasemapSelect').value = key;
-        showToast(`Basemap switched to ${key.toUpperCase()}`, 'info');
+      function toast(msg) {
+        const c = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.textContent = msg;
+        c.appendChild(el);
+        setTimeout(() => el.remove(), 3200);
       }
 
-      function buildCoordinateGrid() {
-        state.gridLayer = L.layerGroup();
-        const lineStyle = { color: 'rgba(0, 229, 255, 0.22)', weight: 0.7, dashArray: '4 4', interactive: false };
-        for (let lat = 42; lat <= 55; lat += 1) {
-          L.polyline([[lat, 18], [lat, 44]], lineStyle).addTo(state.gridLayer);
-        }
-        for (let lng = 20; lng <= 44; lng += 2) {
-          L.polyline([[42, lng], [55, lng]], lineStyle).addTo(state.gridLayer);
-        }
+      function pushHistory() {
+        state.history.push(JSON.stringify(state.objects));
+        if (state.history.length > 40) state.history.shift();
+        state.redoStack = [];
+        syncUndoRedoButtons();
       }
 
-      function toggleGrid() {
-        state.gridVisible = !state.gridVisible;
-        const btn = document.getElementById('btnToggleGrid');
-        if (state.gridVisible) {
-          state.gridLayer.addTo(state.map);
-          btn.classList.add('active');
-          showToast('Coordinate grid enabled', 'info');
-        } else {
-          state.map.removeLayer(state.gridLayer);
-          btn.classList.remove('active');
-          showToast('Coordinate grid hidden', 'info');
-        }
+      function syncUndoRedoButtons() {
+        document.getElementById('undoBtn').disabled = state.history.length === 0;
+        document.getElementById('redoBtn').disabled = state.redoStack.length === 0;
       }
 
-      // ============================================================
-      // 5. POPULATE DEMONSTRATION DATA
-      // ============================================================
-      function createDotIcon(color, size = 11) {
-        return L.divIcon({
-          className: '',
-          html: `<div class="geo-marker-pin" style="width:${size}px;height:${size}px;background:${color};"></div>`,
-          iconSize: [size, size],
-          iconAnchor: [size / 2, size / 2],
-        });
+      function createSeedObjects() {
+        const snap = HISTORICAL_SNAPSHOTS[state.timelineIndex];
+        return [
+          {
+            id: 'obj-frontline-demo',
+            name: 'Frontline Line (Demonstration)',
+            layerId: 'frontline',
+            category: 'territorial',
+            reliability: 'Demonstration',
+            type: 'polyline',
+            coords: snap.line,
+            color: '#f43f5e',
+            opacity: 0.9,
+            source: 'Public OSINT Demo Snapshot',
+            description: 'Clearly labeled demonstration polyline.',
+            comments: '',
+            createdAt: '2026-12-31',
+            updatedAt: '2026-12-31'
+          },
+          {
+            id: 'obj-kyiv-marker',
+            name: 'Kyiv Reference Node',
+            layerId: 'settlements',
+            category: 'settlements',
+            reliability: 'Verified',
+            type: 'marker',
+            coords: [50.4501, 30.5234],
+            color: '#38bdf8',
+            opacity: 1,
+            source: 'Public Geography Reference',
+            description: 'Capital city reference marker.',
+            comments: '',
+            createdAt: '2026-12-31',
+            updatedAt: '2026-12-31'
+          }
+        ];
       }
 
-      function populateDemoData() {
-        const settlementsLayer = getLayer('settlements').group;
-        DEMO_SETTLEMENTS.forEach((s) => {
-          const m = L.marker([s.lat, s.lng], { icon: createDotIcon('#00e5ff', 12) });
-          m.bindPopup(`
-            <div class="text-xs space-y-1">
-              <div class="font-bold text-cyan-400 text-sm">${s.name}</div>
-              <div class="text-slate-300">${s.desc}</div>
-              <div class="font-mono text-[10px] text-slate-400">Pop: ${s.pop} | ${formatDD(s.lat, s.lng)}</div>
+      function renderObjects() {
+        ensureLayerGroups();
+        clusterGroup.clearLayers();
+        Object.values(layerGroups).forEach((g) => g.clearLayers());
+        objectLeafletMap.clear();
+
+        const snap = HISTORICAL_SNAPSHOTS[state.timelineIndex];
+        const fl = state.objects.find((o) => o.id === 'obj-frontline-demo');
+        if (fl) fl.coords = snap.line;
+
+        state.objects.forEach((obj) => {
+          const layerCfg = state.layers.find((l) => l.id === obj.layerId);
+          if (!layerCfg || !layerCfg.visible) return;
+
+          const color = obj.color || layerCfg.color || '#38bdf8';
+          const opacity = obj.opacity ?? layerCfg.opacity ?? 0.85;
+          let leafletObj = null;
+
+          if (obj.type === 'marker') {
+            leafletObj = L.circleMarker(obj.coords, {
+              radius: 7,
+              color: '#ffffff',
+              weight: 1.5,
+              fillColor: color,
+              fillOpacity: opacity
+            });
+          } else if (obj.type === 'polyline') {
+            leafletObj = L.polyline(obj.coords, { color, weight: 3.5, opacity });
+          } else if (obj.type === 'polygon' || obj.type === 'rectangle') {
+            leafletObj = L.polygon(obj.coords, { color, weight: 2.5, opacity, fillOpacity: opacity * 0.35 });
+          } else if (obj.type === 'circle') {
+            leafletObj = L.circle(obj.coords.center, {
+              radius: obj.coords.radius || 15000,
+              color,
+              weight: 2.5,
+              opacity,
+              fillOpacity: opacity * 0.25
+            });
+          }
+
+          if (!leafletObj) return;
+
+          leafletObj.bindPopup(`
+            <div style="min-width:170px;">
+              <div style="font-weight:700;color:#38bdf8;">${obj.name}</div>
+              <div style="font-size:11px;color:#94a3b8;">${obj.category} · ${obj.reliability}</div>
+              <p style="margin-top:5px;font-size:12px;">${obj.description || 'No description.'}</p>
             </div>
           `);
-          m.addTo(settlementsLayer);
+
+          leafletObj.on('click', (e) => {
+            L.DomEvent.stopPropagation(e);
+            selectObject(obj.id, e.originalEvent.shiftKey);
+          });
+
+          leafletObj.on('dblclick', (e) => {
+            L.DomEvent.stopPropagation(e);
+            selectObject(obj.id, false);
+            switchTab('props');
+            openRightPanel();
+          });
+
+          if (obj.type === 'marker' && state.clustering && obj.layerId === 'markers') {
+            clusterGroup.addLayer(leafletObj);
+          } else {
+            layerGroups[obj.layerId].addLayer(leafletObj);
+          }
+
+          objectLeafletMap.set(obj.id, leafletObj);
         });
-
-        const regionsLayer = getLayer('regions').group;
-        DEMO_OBLAST_CENTERS.forEach((r) => {
-          const m = L.marker([r.lat, r.lng], { icon: createDotIcon('#818cf8', 9) });
-          m.bindPopup(`
-            <div class="text-xs space-y-1">
-              <div class="font-semibold text-indigo-300">${r.name}</div>
-              <div class="font-mono text-[10px] text-slate-400">Regional Center | ${formatDD(r.lat, r.lng)}</div>
-            </div>
-          `);
-          m.addTo(regionsLayer);
-        });
-
-        const infoLayer = getLayer('infomarkers').group;
-        DEMO_INFO_MARKERS.forEach((im) => {
-          const m = L.marker([im.lat, im.lng], { icon: createDotIcon('#f59e0b', 12) });
-          m.bindPopup(`
-            <div class="text-xs space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-semibold text-amber-400">${im.name}</span>
-                <span class="text-[9px] font-mono px-1 rounded bg-amber-500/20 text-amber-300">DEMO</span>
-              </div>
-              <div class="text-slate-300">${im.desc}</div>
-              <div class="font-mono text-[10px] text-slate-400">${formatDD(im.lat, im.lng)}</div>
-            </div>
-          `);
-          m.addTo(infoLayer);
-        });
-      }
-
-      function renderHistoricalSnapshot(idx) {
-        const snap = HISTORICAL_SNAPSHOTS[idx];
-        if (!snap) return;
-
-        state.timelineIndex = idx;
-        document.getElementById('timelineDateDisplay').textContent = snap.date;
-        document.getElementById('timelineDatePicker').value = snap.date;
-        document.getElementById('timelineSlider').value = idx;
-        document.getElementById('timelineSnapshotNote').textContent = snap.note;
-
-        const frontlineMeta = getLayer('frontline');
-        const controlMeta = getLayer('control');
-
-        frontlineMeta.group.clearLayers();
-        controlMeta.group.clearLayers();
-
-        L.polyline(snap.line, {
-          color: frontlineMeta.color,
-          weight: 3,
-          opacity: frontlineMeta.opacity,
-          dashArray: '8 4',
-        }).bindPopup(`<div class="text-xs"><strong class="text-rose-400">Illustrative Frontline (DEMO)</strong><br/>Snapshot: ${snap.date}</div>`)
-          .addTo(frontlineMeta.group);
-
-        L.polygon(snap.zone, {
-          color: controlMeta.color,
-          weight: 1,
-          fillColor: controlMeta.color,
-          fillOpacity: controlMeta.opacity,
-        }).bindPopup(`<div class="text-xs"><strong class="text-rose-400">Illustrative Control Zone (DEMO)</strong><br/>Snapshot: ${snap.date}</div>`)
-          .addTo(controlMeta.group);
 
         renderLayersPanel();
+        updateBottomBar();
+        saveAutoProject();
       }
 
-      // ============================================================
-      // 6. LAYERS PANEL & MANAGEMENT
-      // ============================================================
-      function getLayer(id) {
-        return state.layers.find((l) => l.id === id);
+      function selectObject(id, multi) {
+        if (!multi) state.selectedIds.clear();
+        if (state.selectedIds.has(id)) {
+          state.selectedIds.delete(id);
+        } else {
+          state.selectedIds.add(id);
+        }
+        renderPropertiesPanel();
+      }
+
+      function computeMetrics(obj) {
+        try {
+          if (obj.type === 'polyline' && obj.coords.length >= 2) {
+            const line = turf.lineString(obj.coords.map(([lat, lng]) => [lng, lat]));
+            const km = turf.length(line, { units: 'kilometers' });
+            return { length: `${km.toFixed(2)} km`, area: '—' };
+          }
+          if ((obj.type === 'polygon' || obj.type === 'rectangle') && obj.coords.length >= 3) {
+            const ring = obj.coords.map(([lat, lng]) => [lng, lat]);
+            ring.push(ring[0]);
+            const poly = turf.polygon([ring]);
+            const areaKm2 = turf.area(poly) / 1e6;
+            const perimKm = turf.length(turf.polygonToLine(poly), { units: 'kilometers' });
+            return { length: `${perimKm.toFixed(2)} km`, area: `${areaKm2.toFixed(2)} km²` };
+          }
+          if (obj.type === 'circle') {
+            const rKm = (obj.coords.radius || 0) / 1000;
+            const areaKm2 = Math.PI * rKm * rKm;
+            return { length: `${(2 * Math.PI * rKm).toFixed(2)} km`, area: `${areaKm2.toFixed(2)} km²` };
+          }
+        } catch (_) {}
+        return { length: '—', area: '—' };
+      }
+
+      function renderPropertiesPanel() {
+        const firstId = [...state.selectedIds][0];
+        const obj = state.objects.find((o) => o.id === firstId);
+        const noSel = document.getElementById('noSelectionMsg');
+        const form = document.getElementById('propsForm');
+        if (!obj) {
+          noSel.style.display = 'block';
+          form.style.display = 'none';
+          return;
+        }
+        noSel.style.display = 'none';
+        form.style.display = 'flex';
+
+        document.getElementById('propName').value = obj.name || '';
+        document.getElementById('propCategory').value = obj.category || 'custom';
+        document.getElementById('propReliability').value = obj.reliability || 'Verified';
+        document.getElementById('propColor').value = obj.color || '#38bdf8';
+        document.getElementById('propOpacity').value = obj.opacity ?? 0.85;
+        document.getElementById('propSource').value = obj.source || '';
+        document.getElementById('propDesc').value = obj.description || '';
+        document.getElementById('propComments').value = obj.comments || '';
+
+        const metrics = computeMetrics(obj);
+        document.getElementById('propLength').textContent = metrics.length;
+        document.getElementById('propArea').textContent = metrics.area;
+        document.getElementById('propCoords').textContent = JSON.stringify(obj.coords).slice(0, 90);
       }
 
       function renderLayersPanel() {
-        const container = document.getElementById('layersListContainer');
+        const container = document.getElementById('layersContainer');
         container.innerHTML = '';
-        let activeCount = 0;
-
         state.layers.forEach((layer, idx) => {
-          if (layer.visible) activeCount++;
-          const count = layer.group ? layer.group.getLayers().length : 0;
-
+          const count = state.objects.filter((o) => o.layerId === layer.id).length;
           const card = document.createElement('div');
-          card.className = 'p-2.5 rounded-lg bg-[#0b0e14]/70 border border-white/10 space-y-2 transition hover:border-white/20';
+          card.className = 'layer-card';
           card.innerHTML = `
-            <div class="flex items-center justify-between gap-2">
-              <label class="flex items-center gap-2 cursor-pointer min-w-0 flex-1">
-                <input type="checkbox" ${layer.visible ? 'checked' : ''} data-lid="${layer.id}" class="layer-toggle accent-cyan-400 w-3.5 h-3.5 rounded" />
-                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${layer.color}"></span>
-                <span class="text-xs text-slate-200 truncate font-medium">${layer.name}</span>
-              </label>
-              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-slate-400 border border-white/10">${count}</span>
+            <div class="layer-top">
+              <div class="layer-name-wrap">
+                <input type="checkbox" ${layer.visible ? 'checked' : ''} data-layer-toggle="${layer.id}" />
+                <span class="layer-name">${layer.name}</span>
+              </div>
+              <span class="layer-count">${count}</span>
             </div>
-            <div class="flex items-center gap-2">
-              <input type="color" value="${layer.color}" data-lid="${layer.id}" class="layer-color w-5 h-5 rounded bg-transparent border border-white/15 cursor-pointer shrink-0" title="Layer color" />
-              <input type="range" min="0.05" max="1" step="0.05" value="${layer.opacity}" data-lid="${layer.id}" class="layer-opacity flex-1" title="Layer opacity" />
-              <div class="flex items-center gap-0.5">
-                <button data-lid="${layer.id}" data-dir="-1" class="layer-move p-0.5 text-slate-500 hover:text-cyan-400 disabled:opacity-20" ${idx === 0 ? 'disabled' : ''} title="Move Up"><i data-lucide="chevron-up" class="w-3 h-3"></i></button>
-                <button data-lid="${layer.id}" data-dir="1" class="layer-move p-0.5 text-slate-500 hover:text-cyan-400 disabled:opacity-20" ${idx === state.layers.length - 1 ? 'disabled' : ''} title="Move Down"><i data-lid="${layer.id}" data-lucide="chevron-down" class="w-3 h-3"></i></button>
+            <div class="layer-controls">
+              <input type="range" min="0.1" max="1" step="0.05" value="${layer.opacity}" data-layer-opacity="${layer.id}" />
+              <input type="color" value="${layer.color}" data-layer-color="${layer.id}" />
+              <div style="display:flex;gap:2px;">
+                <button class="btn btn-icon" style="width:22px;height:22px;" data-move-up="${idx}" title="Move up">↑</button>
+                <button class="btn btn-icon" style="width:22px;height:22px;" data-move-down="${idx}" title="Move down">↓</button>
               </div>
             </div>
           `;
           container.appendChild(card);
         });
 
-        document.getElementById('activeLayersCount').textContent = activeCount;
-        lucide.createIcons();
-
-        // Bind events
-        container.querySelectorAll('.layer-toggle').forEach((el) => {
+        container.querySelectorAll('[data-layer-toggle]').forEach((el) => {
           el.addEventListener('change', (e) => {
-            const l = getLayer(e.target.dataset.lid);
+            const l = state.layers.find((x) => x.id === e.target.dataset.layerToggle);
+            if (!l) return;
             l.visible = e.target.checked;
-            if (l.visible) state.map.addLayer(l.group);
-            else state.map.removeLayer(l.group);
-            document.getElementById('activeLayersCount').textContent = state.layers.filter((x) => x.visible).length;
+            if (l.visible) layerGroups[l.id].addTo(map);
+            else map.removeLayer(layerGroups[l.id]);
+            renderObjects();
           });
         });
 
-        container.querySelectorAll('.layer-opacity').forEach((el) => {
+        container.querySelectorAll('[data-layer-opacity]').forEach((el) => {
           el.addEventListener('input', (e) => {
-            const l = getLayer(e.target.dataset.lid);
+            const l = state.layers.find((x) => x.id === e.target.dataset.layerOpacity);
+            if (!l) return;
             l.opacity = parseFloat(e.target.value);
-            applyLayerStyle(l);
+            renderObjects();
           });
         });
 
-        container.querySelectorAll('.layer-color').forEach((el) => {
+        container.querySelectorAll('[data-layer-color]').forEach((el) => {
           el.addEventListener('input', (e) => {
-            const l = getLayer(e.target.dataset.lid);
+            const l = state.layers.find((x) => x.id === e.target.dataset.layerColor);
+            if (!l) return;
             l.color = e.target.value;
-            applyLayerStyle(l);
+            renderObjects();
+          });
+        });
+
+        container.querySelectorAll('[data-move-up]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const i = parseInt(el.dataset.moveUp, 10);
+            if (i <= 0) return;
+            [state.layers[i - 1], state.layers[i]] = [state.layers[i], state.layers[i - 1]];
             renderLayersPanel();
           });
         });
 
-        container.querySelectorAll('.layer-move').forEach((el) => {
-          el.addEventListener('click', (e) => {
-            const btn = e.currentTarget;
-            const idx = state.layers.findIndex((x) => x.id === btn.dataset.lid);
-            const targetIdx = idx + parseInt(btn.dataset.dir, 10);
-            if (targetIdx < 0 || targetIdx >= state.layers.length) return;
-            const [item] = state.layers.splice(idx, 1);
-            state.layers.splice(targetIdx, 0, item);
-            state.layers.forEach((x) => {
-              if (x.visible && x.group.bringToFront) {
-                try { x.group.bringToFront(); } catch (_) {}
+        container.querySelectorAll('[data-move-down]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const i = parseInt(el.dataset.moveDown, 10);
+            if (i >= state.layers.length - 1) return;
+            [state.layers[i + 1], state.layers[i]] = [state.layers[i], state.layers[i + 1]];
+            renderLayersPanel();
+          });
+        });
+      }
+
+      // Basemap Switching
+      function setBasemap(mode) {
+        if (!basemaps[mode]) return;
+        Object.keys(basemaps).forEach((k) => {
+          if (map.hasLayer(basemaps[k])) map.removeLayer(basemaps[k]);
+        });
+        basemaps[mode].addTo(map);
+        state.currentBasemap = mode;
+        document.querySelectorAll('.basemap-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.basemap === mode);
+        });
+        toast(`Basemap: ${mode.toUpperCase()}`);
+      }
+
+      document.querySelectorAll('.basemap-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setBasemap(btn.dataset.basemap));
+      });
+
+      // Map Drawing & Measurement Interactions
+      let tempPolyPoints = [];
+      let rectStart = null;
+
+      map.on('click', (e) => {
+        document.getElementById('contextMenu').classList.remove('open');
+        const { lat, lng } = e.latlng;
+
+        if (state.activeTool === 'marker') {
+          pushHistory();
+          state.objects.push({
+            id: 'obj-' + Date.now(),
+            name: `Marker ${state.objects.length + 1}`,
+            layerId: 'markers',
+            category: 'custom',
+            reliability: 'Verified',
+            type: 'marker',
+            coords: [lat, lng],
+            color: '#10b981',
+            opacity: 1,
+            source: 'User Created',
+            description: '',
+            comments: '',
+            createdAt: new Date().toISOString().slice(0, 10),
+            updatedAt: new Date().toISOString().slice(0, 10)
+          });
+          renderObjects();
+          toast('Marker created');
+        } else if (state.activeTool === 'polyline' || state.activeTool === 'polygon') {
+          tempPolyPoints.push([lat, lng]);
+          L.circleMarker([lat, lng], { radius: 4, color: '#38bdf8' }).addTo(measureLayer);
+          toast(`Vertex ${tempPolyPoints.length} added (double-click to finish)`);
+        } else if (state.activeTool === 'rectangle') {
+          if (!rectStart) {
+            rectStart = [lat, lng];
+            toast('Click opposite corner to finish rectangle');
+          } else {
+            pushHistory();
+            const [lat1, lng1] = rectStart;
+            const coords = [
+              [lat1, lng1],
+              [lat1, lng],
+              [lat, lng],
+              [lat, lng1]
+            ];
+            state.objects.push({
+              id: 'obj-' + Date.now(),
+              name: `Rectangle ${state.objects.length + 1}`,
+              layerId: 'user_objects',
+              category: 'custom',
+              reliability: 'Verified',
+              type: 'rectangle',
+              coords,
+              color: '#38bdf8',
+              opacity: 0.85,
+              source: 'User Created',
+              description: '',
+              comments: '',
+              createdAt: new Date().toISOString().slice(0, 10),
+              updatedAt: new Date().toISOString().slice(0, 10)
+            });
+            rectStart = null;
+            renderObjects();
+            toast('Rectangle created');
+          }
+        } else if (state.activeTool === 'circle') {
+          pushHistory();
+          state.objects.push({
+            id: 'obj-' + Date.now(),
+            name: `Zone ${state.objects.length + 1}`,
+            layerId: 'user_objects',
+            category: 'custom',
+            reliability: 'Verified',
+            type: 'circle',
+            coords: { center: [lat, lng], radius: 20000 },
+            color: '#38bdf8',
+            opacity: 0.85,
+            source: 'User Created',
+            description: '',
+            comments: '',
+            createdAt: new Date().toISOString().slice(0, 10),
+            updatedAt: new Date().toISOString().slice(0, 10)
+          });
+          renderObjects();
+          toast('Circle zone created (20 km radius)');
+        } else if (state.activeTool === 'measure-dist' || state.activeTool === 'measure-area') {
+          state.measurePoints.push([lat, lng]);
+          L.circleMarker([lat, lng], { radius: 4, color: '#f59e0b' }).addTo(measureLayer);
+          const readout = document.getElementById('measureReadout');
+          const valEl = document.getElementById('measureValue');
+          readout.style.display = 'block';
+          if (state.activeTool === 'measure-dist' && state.measurePoints.length >= 2) {
+            const line = turf.lineString(state.measurePoints.map(([a, b]) => [b, a]));
+            L.polyline(state.measurePoints, { color: '#f59e0b', dashArray: '5,5' }).addTo(measureLayer);
+            const km = turf.length(line, { units: 'kilometers' });
+            valEl.textContent = `${(km * 1000).toFixed(0)} m / ${km.toFixed(2)} km`;
+          } else if (state.activeTool === 'measure-area' && state.measurePoints.length >= 3) {
+            const ring = state.measurePoints.map(([a, b]) => [b, a]);
+            ring.push(ring[0]);
+            const poly = turf.polygon([ring]);
+            const areaKm2 = turf.area(poly) / 1e6;
+            const perimKm = turf.length(turf.polygonToLine(poly), { units: 'kilometers' });
+            valEl.textContent = `${areaKm2.toFixed(2)} km² · P: ${perimKm.toFixed(2)} km`;
+          }
+        }
+      });
+
+      map.on('dblclick', (e) => {
+        if ((state.activeTool === 'polyline' || state.activeTool === 'polygon') && tempPolyPoints.length >= 2) {
+          pushHistory();
+          state.objects.push({
+            id: 'obj-' + Date.now(),
+            name: `${state.activeTool === 'polygon' ? 'Polygon' : 'Line'} ${state.objects.length + 1}`,
+            layerId: 'user_objects',
+            category: 'custom',
+            reliability: 'Verified',
+            type: state.activeTool,
+            coords: [...tempPolyPoints],
+            color: '#38bdf8',
+            opacity: 0.85,
+            source: 'User Created',
+            description: '',
+            comments: '',
+            createdAt: new Date().toISOString().slice(0, 10),
+            updatedAt: new Date().toISOString().slice(0, 10)
+          });
+          tempPolyPoints = [];
+          measureLayer.clearLayers();
+          renderObjects();
+          toast('Geometry saved');
+        }
+      });
+
+      // Context menu
+      map.on('contextmenu', (e) => {
+        state.contextLatLng = e.latlng;
+        const menu = document.getElementById('contextMenu');
+        menu.style.left = `${e.originalEvent.clientX}px`;
+        menu.style.top = `${e.originalEvent.clientY}px`;
+        menu.classList.add('open');
+      });
+
+      document.getElementById('ctxAddMarker').addEventListener('click', () => {
+        if (!state.contextLatLng) return;
+        pushHistory();
+        state.objects.push({
+          id: 'obj-' + Date.now(),
+          name: `Marker ${state.objects.length + 1}`,
+          layerId: 'markers',
+          category: 'custom',
+          reliability: 'Verified',
+          type: 'marker',
+          coords: [state.contextLatLng.lat, state.contextLatLng.lng],
+          color: '#10b981',
+          opacity: 1,
+          source: 'Context Menu',
+          description: '',
+          comments: '',
+          createdAt: new Date().toISOString().slice(0, 10),
+          updatedAt: new Date().toISOString().slice(0, 10)
+        });
+        renderObjects();
+        document.getElementById('contextMenu').classList.remove('open');
+      });
+
+      document.getElementById('ctxCopyCoords').addEventListener('click', () => {
+        if (!state.contextLatLng) return;
+        navigator.clipboard?.writeText(`${state.contextLatLng.lat.toFixed(5)}, ${state.contextLatLng.lng.toFixed(5)}`);
+        toast('Coordinates copied');
+        document.getElementById('contextMenu').classList.remove('open');
+      });
+
+      document.getElementById('ctxCenter').addEventListener('click', () => {
+        if (!state.contextLatLng) return;
+        map.panTo(state.contextLatLng);
+        document.getElementById('contextMenu').classList.remove('open');
+      });
+
+      // Tool buttons
+      document.querySelectorAll('[data-tool]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeTool = btn.dataset.tool;
+          tempPolyPoints = [];
+          rectStart = null;
+          state.measurePoints = [];
+          measureLayer.clearLayers();
+          document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('active', b === btn));
+          toast(`Tool: ${state.activeTool}`);
+        });
+      });
+
+      // Duplicate & Delete
+      document.getElementById('duplicateSelectedBtn').addEventListener('click', () => {
+        const id = [...state.selectedIds][0];
+        const src = state.objects.find((o) => o.id === id);
+        if (!src) return toast('Select an object first');
+        pushHistory();
+        const copy = JSON.parse(JSON.stringify(src));
+        copy.id = 'obj-' + Date.now();
+        copy.name = `${src.name} (Copy)`;
+        if (copy.type === 'marker') copy.coords = [copy.coords[0] + 0.08, copy.coords[1] + 0.08];
+        state.objects.push(copy);
+        renderObjects();
+        toast('Object duplicated');
+      });
+
+      function deleteSelected() {
+        if (!state.selectedIds.size) return;
+        pushHistory();
+        state.objects = state.objects.filter((o) => !state.selectedIds.has(o.id));
+        state.selectedIds.clear();
+        renderPropertiesPanel();
+        renderObjects();
+        toast('Selected objects deleted');
+      }
+
+      document.getElementById('deleteSelectedBtn').addEventListener('click', deleteSelected);
+      document.getElementById('deletePropObjBtn').addEventListener('click', deleteSelected);
+      document.getElementById('selectAllBtn').addEventListener('click', () => {
+        state.selectedIds = new Set(state.objects.map((o) => o.id));
+        renderPropertiesPanel();
+        toast(`Selected ${state.selectedIds.size} objects`);
+      });
+
+      // Save properties
+      document.getElementById('savePropsBtn').addEventListener('click', () => {
+        const id = [...state.selectedIds][0];
+        const obj = state.objects.find((o) => o.id === id);
+        if (!obj) return;
+        pushHistory();
+        obj.name = document.getElementById('propName').value;
+        obj.category = document.getElementById('propCategory').value;
+        obj.reliability = document.getElementById('propReliability').value;
+        obj.color = document.getElementById('propColor').value;
+        obj.opacity = parseFloat(document.getElementById('propOpacity').value);
+        obj.source = document.getElementById('propSource').value;
+        obj.description = document.getElementById('propDesc').value;
+        obj.comments = document.getElementById('propComments').value;
+        obj.updatedAt = new Date().toISOString().slice(0, 10);
+        renderObjects();
+        toast('Properties updated');
+      });
+
+      // Undo / Redo
+      document.getElementById('undoBtn').addEventListener('click', () => {
+        if (!state.history.length) return;
+        state.redoStack.push(JSON.stringify(state.objects));
+        state.objects = JSON.parse(state.history.pop());
+        syncUndoRedoButtons();
+        renderObjects();
+      });
+
+      document.getElementById('redoBtn').addEventListener('click', () => {
+        if (!state.redoStack.length) return;
+        state.history.push(JSON.stringify(state.objects));
+        state.objects = JSON.parse(state.redoStack.pop());
+        syncUndoRedoButtons();
+        renderObjects();
+      });
+
+      // Tabs & Panel Toggles
+      function switchTab(tab) {
+        state.activeTab = tab;
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+        document.getElementById('tabLayers').style.display = tab === 'layers' ? 'flex' : 'none';
+        document.getElementById('tabProps').style.display = tab === 'props' ? 'flex' : 'none';
+        document.getElementById('tabExport').style.display = tab === 'export' ? 'flex' : 'none';
+      }
+
+      document.querySelectorAll('.tab-btn').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+      function openRightPanel() {
+        document.getElementById('rightPanel').classList.remove('collapsed');
+        document.getElementById('toggleRightBtn').classList.add('active');
+      }
+
+      document.getElementById('toggleLeftBtn').addEventListener('click', () => {
+        const panel = document.getElementById('leftPanel');
+        const collapsed = panel.classList.toggle('collapsed');
+        document.body.classList.toggle('left-collapsed', collapsed);
+        document.getElementById('toggleLeftBtn').classList.toggle('active', !collapsed);
+      });
+      document.getElementById('closeLeftBtn').addEventListener('click', () => document.getElementById('toggleLeftBtn').click());
+
+      document.getElementById('toggleRightBtn').addEventListener('click', () => {
+        const panel = document.getElementById('rightPanel');
+        const collapsed = panel.classList.toggle('collapsed');
+        document.getElementById('toggleRightBtn').classList.toggle('active', !collapsed);
+      });
+      document.getElementById('closeRightBtn').addEventListener('click', () => document.getElementById('toggleRightBtn').click());
+
+      // Legend toggle
+      document.getElementById('legendToggle').addEventListener('click', () => {
+        document.getElementById('legendBody').classList.toggle('collapsed');
+      });
+
+      // Grid & Clustering
+      document.getElementById('toggleGridBtn').addEventListener('click', (e) => {
+        state.gridEnabled = !state.gridEnabled;
+        e.currentTarget.classList.toggle('active', state.gridEnabled);
+        document.getElementById('graticuleOverlay').classList.toggle('active', state.gridEnabled);
+      });
+
+      document.getElementById('toggleClusterBtn').addEventListener('click', (e) => {
+        state.clustering = !state.clustering;
+        e.currentTarget.classList.toggle('active', state.clustering);
+        renderObjects();
+      });
+
+      // Fullscreen
+      document.getElementById('fullscreenBtn').addEventListener('click', () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      });
+
+      // Search
+      const searchInput = document.getElementById('searchInput');
+      const searchDropdown = document.getElementById('searchDropdown');
+
+      function renderSearchResults(q) {
+        const query = q.trim().toLowerCase();
+        const placeMatches = REFERENCE_PLACES.filter((p) => !query || p.name.toLowerCase().includes(query) || p.region.toLowerCase().includes(query));
+        const objMatches = state.objects.filter((o) => !query || o.name.toLowerCase().includes(query));
+
+        let html = '';
+        if (state.searchHistory.length && !query) {
+          html += `<div class="search-section-label">Recent Searches</div>`;
+          state.searchHistory.slice(0, 4).forEach((h) => {
+            html += `<div class="search-item" data-history="${h}"><span class="search-item-title">${h}</span></div>`;
+          });
+        }
+        if (placeMatches.length) {
+          html += `<div class="search-section-label">Settlements & Regions</div>`;
+          placeMatches.slice(0, 6).forEach((p) => {
+            html += `<div class="search-item" data-lat="${p.lat}" data-lng="${p.lng}" data-name="${p.name}">
+              <div><div class="search-item-title">${p.name}</div><div class="search-item-sub">${p.type} · ${p.region}</div></div>
+              <span class="search-item-sub">${p.lat.toFixed(2)}, ${p.lng.toFixed(2)}</span>
+            </div>`;
+          });
+        }
+        if (objMatches.length) {
+          html += `<div class="search-section-label">Objects</div>`;
+          objMatches.slice(0, 5).forEach((o) => {
+            html += `<div class="search-item" data-obj="${o.id}">
+              <span class="search-item-title">${o.name}</span>
+              <span class="search-item-sub">${o.type}</span>
+            </div>`;
+          });
+        }
+
+        searchDropdown.innerHTML = html || `<div class="search-item"><span class="search-item-sub">No matching results</span></div>`;
+        searchDropdown.classList.add('open');
+
+        searchDropdown.querySelectorAll('[data-lat]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const lat = parseFloat(el.dataset.lat);
+            const lng = parseFloat(el.dataset.lng);
+            map.setView([lat, lng], 9);
+            state.searchHistory.unshift(el.dataset.name);
+            state.searchHistory = [...new Set(state.searchHistory)].slice(0, 8);
+            searchDropdown.classList.remove('open');
+          });
+        });
+
+        searchDropdown.querySelectorAll('[data-obj]').forEach((el) => {
+          el.addEventListener('click', () => {
+            selectObject(el.dataset.obj, false);
+            switchTab('props');
+            openRightPanel();
+            searchDropdown.classList.remove('open');
+          });
+        });
+
+        searchDropdown.querySelectorAll('[data-history]').forEach((el) => {
+          el.addEventListener('click', () => {
+            searchInput.value = el.dataset.history;
+            renderSearchResults(el.dataset.history);
+          });
+        });
+      }
+
+      searchInput.addEventListener('focus', () => renderSearchResults(searchInput.value));
+      searchInput.addEventListener('input', (e) => renderSearchResults(e.target.value));
+      document.getElementById('clearSearchBtn').addEventListener('click', () => {
+        searchInput.value = '';
+        searchDropdown.classList.remove('open');
+      });
+
+      // Timeline
+      const tlSlider = document.getElementById('tlSlider');
+      const tlCalendar = document.getElementById('tlCalendar');
+      tlSlider.max = HISTORICAL_SNAPSHOTS.length - 1;
+
+      function syncTimelineUI() {
+        const snap = HISTORICAL_SNAPSHOTS[state.timelineIndex];
+        tlSlider.value = state.timelineIndex;
+        tlCalendar.value = snap.date;
+        document.getElementById('tlDateLabel').textContent = snap.date;
+        compareLayer.clearLayers();
+        if (state.compareActive) {
+          const prev = HISTORICAL_SNAPSHOTS[state.compareIndex];
+          L.polyline(prev.line, { color: '#38bdf8', weight: 3, dashArray: '6,6' }).addTo(compareLayer);
+        }
+        renderObjects();
+      }
+
+      tlSlider.addEventListener('input', (e) => {
+        state.timelineIndex = parseInt(e.target.value, 10);
+        syncTimelineUI();
+      });
+
+      tlCalendar.addEventListener('change', (e) => {
+        const idx = HISTORICAL_SNAPSHOTS.findIndex((s) => s.date >= e.target.value);
+        state.timelineIndex = idx >= 0 ? idx : HISTORICAL_SNAPSHOTS.length - 1;
+        syncTimelineUI();
+      });
+
+      document.getElementById('tlPrevBtn').addEventListener('click', () => {
+        state.timelineIndex = Math.max(0, state.timelineIndex - 1);
+        syncTimelineUI();
+      });
+      document.getElementById('tlNextBtn').addEventListener('click', () => {
+        state.timelineIndex = Math.min(HISTORICAL_SNAPSHOTS.length - 1, state.timelineIndex + 1);
+        syncTimelineUI();
+      });
+
+      document.getElementById('tlPlayBtn').addEventListener('click', (e) => {
+        state.timelinePlaying = !state.timelinePlaying;
+        e.currentTarget.classList.toggle('active', state.timelinePlaying);
+        if (state.timelinePlaying) {
+          const speed = parseInt(document.getElementById('tlSpeed').value, 10);
+          state.timelineTimer = setInterval(() => {
+            state.timelineIndex = (state.timelineIndex + 1) % HISTORICAL_SNAPSHOTS.length;
+            syncTimelineUI();
+          }, speed);
+        } else {
+          clearInterval(state.timelineTimer);
+        }
+      });
+
+      document.getElementById('tlCompareBtn').addEventListener('click', (e) => {
+        state.compareActive = !state.compareActive;
+        e.currentTarget.classList.toggle('active', state.compareActive);
+        syncTimelineUI();
+        toast(state.compareActive ? 'Comparing with earliest demo snapshot' : 'Comparison disabled');
+      });
+
+      // Custom Layer & Import
+      document.getElementById('addCustomLayerBtn').addEventListener('click', () => {
+        const name = prompt('Custom layer name:');
+        if (!name) return;
+        const id = 'custom_' + Date.now();
+        state.layers.push({ id, name, visible: true, opacity: 0.85, color: '#a78bfa' });
+        ensureLayerGroups();
+        renderLayersPanel();
+        toast(`Layer "${name}" added`);
+      });
+
+      document.getElementById('importLayerBtn').addEventListener('click', () => document.getElementById('importLayerFile').click());
+      document.getElementById('importLayerFile').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const gj = JSON.parse(reader.result);
+            const features = gj.type === 'FeatureCollection' ? gj.features : [gj];
+            pushHistory();
+            features.forEach((f, i) => {
+              if (!f.geometry) return;
+              if (f.geometry.type === 'Point') {
+                const [lng, lat] = f.geometry.coordinates;
+                state.objects.push({
+                  id: 'imp-' + Date.now() + '-' + i,
+                  name: f.properties?.name || `Imported Point ${i + 1}`,
+                  layerId: 'user_objects',
+                  category: 'custom',
+                  reliability: 'Verified',
+                  type: 'marker',
+                  coords: [lat, lng],
+                  color: '#38bdf8',
+                  opacity: 1,
+                  source: file.name,
+                  description: '',
+                  comments: '',
+                  createdAt: new Date().toISOString().slice(0, 10),
+                  updatedAt: new Date().toISOString().slice(0, 10)
+                });
               }
             });
-            renderLayersPanel();
-          });
-        });
-      }
-
-      function applyLayerStyle(layer) {
-        if (!layer.group) return;
-        layer.group.eachLayer((m) => {
-          if (m.setStyle) {
-            m.setStyle({
-              color: layer.color,
-              opacity: layer.opacity,
-              fillColor: layer.color,
-              fillOpacity: Math.min(layer.opacity, 0.45),
-            });
-          } else if (m.setOpacity) {
-            m.setOpacity(layer.opacity);
+            renderObjects();
+            toast(`Imported ${features.length} feature(s)`);
+          } catch {
+            toast('Invalid GeoJSON file');
           }
-        });
-      }
-
-      // ============================================================
-      // 7. DRAWING, EDITING & USER OBJECTS
-      // ============================================================
-      function setActiveTool(tool) {
-        state.activeTool = tool;
-
-        // Cancel any active Leaflet.draw handler
-        if (state.activeDrawHandler) {
-          state.activeDrawHandler.disable();
-          state.activeDrawHandler = null;
-        }
-        if (state.editHandler) {
-          state.editHandler.disable();
-          state.editHandler = null;
-        }
-
-        document.querySelectorAll('.tool-btn[data-tool]').forEach((b) => {
-          b.classList.toggle('active', b.dataset.tool === tool);
-        });
-
-        const measureBanner = document.getElementById('measureBanner');
-        if (tool === 'measure-distance' || tool === 'measure-area') {
-          state.measurePoints = [];
-          state.measureLayerGroup.clearLayers();
-          measureBanner.classList.remove('hidden');
-          document.getElementById('measureOutput').textContent = `Click map to measure ${tool === 'measure-distance' ? 'distance' : 'area & perimeter'}...`;
-          state.map.getContainer().style.cursor = 'crosshair';
-          return;
-        } else {
-          measureBanner.classList.add('hidden');
-        }
-
-        if (tool === 'coord-picker') {
-          state.map.getContainer().style.cursor = 'crosshair';
-          return;
-        }
-
-        state.map.getContainer().style.cursor = '';
-
-        const drawStyle = { color: '#00e5ff', weight: 2.5, fillColor: '#00e5ff', fillOpacity: 0.25 };
-        if (tool === 'marker') {
-          state.activeDrawHandler = new L.Draw.Marker(state.map);
-          state.activeDrawHandler.enable();
-        } else if (tool === 'polyline') {
-          state.activeDrawHandler = new L.Draw.Polyline(state.map, { shapeOptions: drawStyle });
-          state.activeDrawHandler.enable();
-        } else if (tool === 'polygon') {
-          state.activeDrawHandler = new L.Draw.Polygon(state.map, { shapeOptions: drawStyle });
-          state.activeDrawHandler.enable();
-        } else if (tool === 'rectangle') {
-          state.activeDrawHandler = new L.Draw.Rectangle(state.map, { shapeOptions: drawStyle });
-          state.activeDrawHandler.enable();
-        } else if (tool === 'circle') {
-          state.activeDrawHandler = new L.Draw.Circle(state.map, { shapeOptions: drawStyle });
-          state.activeDrawHandler.enable();
-        }
-      }
-
-      function handleDrawCreated(e) {
-        const layer = e.layer;
-        const type = e.layerType;
-        const id = uid('feat');
-        const now = new Date().toISOString();
-
-        const meta = {
-          id,
-          type,
-          name: `${type.charAt(0).toUpperCase() + type.slice(1)} #${getActiveProject().objects.length + 1}`,
-          category: 'Custom',
-          description: '',
-          source: 'User Created',
-          reliability: 'VERIFIED',
-          color: '#10b981',
-          opacity: 0.85,
-          createdAt: now,
-          updatedAt: now,
         };
+        reader.readAsText(file);
+      });
 
-        pushUndoState();
-        attachUserObject(layer, meta);
-        saveUserObjectsToProject();
-        selectUserObject(id);
-        switchRightTab('properties');
-        setActiveTool('select');
-        showToast(`${meta.name} created`, 'success');
-      }
-
-      function attachUserObject(leafletLayer, meta) {
-        leafletLayer._geoMeta = meta;
-        const userGroup = getLayer('user').group;
-
-        if (leafletLayer.setStyle) {
-          leafletLayer.setStyle({
-            color: meta.color,
-            fillColor: meta.color,
-            opacity: meta.opacity,
-            fillOpacity: Math.min(meta.opacity, 0.35),
-          });
-        } else if (leafletLayer instanceof L.Marker) {
-          leafletLayer.setIcon(createDotIcon(meta.color, 13));
-        }
-
-        leafletLayer.on('click', (ev) => {
-          L.DomEvent.stopPropagation(ev);
-          selectUserObject(meta.id);
-        });
-
-        leafletLayer.on('dblclick', (ev) => {
-          L.DomEvent.stopPropagation(ev);
-          selectUserObject(meta.id);
-          switchRightTab('properties');
-          if (window.innerWidth <= 1024) {
-            document.getElementById('rightPanel').classList.add('open');
-          }
-        });
-
-        leafletLayer.addTo(userGroup);
-        renderLayersPanel();
-      }
-
-      function findUserLayerById(id) {
-        let found = null;
-        getLayer('user').group.eachLayer((l) => {
-          if (l._geoMeta && l._geoMeta.id === id) found = l;
-        });
-        return found;
-      }
-
-      function selectUserObject(id) {
-        state.selectedObjectId = id;
-        const layer = findUserLayerById(id);
-        if (!layer) return;
-
-        const m = layer._geoMeta;
-        document.getElementById('propertiesEmptyState').classList.add('hidden');
-        document.getElementById('propertiesForm').classList.remove('hidden');
-
-        document.getElementById('propName').value = m.name || '';
-        document.getElementById('propCategory').value = m.category || 'Custom';
-        document.getElementById('propReliability').value = m.reliability || 'VERIFIED';
-        document.getElementById('propReliabilityBadge').textContent = m.reliability || 'USER';
-        document.getElementById('propColor').value = m.color || '#10b981';
-        document.getElementById('propColorHex').textContent = m.color || '#10b981';
-        document.getElementById('propOpacity').value = m.opacity ?? 0.85;
-        document.getElementById('propOpacityVal').textContent = `${Math.round((m.opacity ?? 0.85) * 100)}%`;
-        document.getElementById('propDescription').value = m.description || '';
-        document.getElementById('propSource').value = m.source || '';
-        document.getElementById('propCreated').textContent = formatDateTime(m.createdAt);
-        document.getElementById('propModified').textContent = formatDateTime(m.updatedAt);
-
-        // Calculate Turf.js metrics
-        const coordsEl = document.getElementById('propCoords');
-        const metricsEl = document.getElementById('propMetrics');
-
-        if (layer instanceof L.Marker) {
-          const ll = layer.getLatLng();
-          coordsEl.textContent = formatDD(ll.lat, ll.lng);
-          metricsEl.textContent = 'Point Marker';
-        } else if (layer instanceof L.Circle) {
-          const ll = layer.getLatLng();
-          const r = layer.getRadius();
-          const areaKm2 = (Math.PI * r * r) / 1e6;
-          coordsEl.textContent = formatDD(ll.lat, ll.lng);
-          metricsEl.textContent = `R: ${(r / 1000).toFixed(2)} km | A: ${areaKm2.toFixed(2)} km²`;
-        } else {
-          const gj = layer.toGeoJSON();
-          const center = turf.centroid(gj).geometry.coordinates;
-          coordsEl.textContent = formatDD(center[1], center[0]);
-          if (gj.geometry.type === 'LineString') {
-            const lenKm = turf.length(gj, { units: 'kilometers' });
-            metricsEl.textContent = `Length: ${lenKm.toFixed(2)} km (${(lenKm * 1000).toFixed(0)} m)`;
-          } else if (gj.geometry.type === 'Polygon') {
-            const areaM2 = turf.area(gj);
-            const perimKm = turf.length(turf.polygonToLine(gj), { units: 'kilometers' });
-            metricsEl.textContent = `${(areaM2 / 1e6).toFixed(2)} km² | P: ${perimKm.toFixed(2)} km`;
-          } else {
-            metricsEl.textContent = gj.geometry.type;
-          }
-        }
-      }
-
-      function updateSelectedObjectFromForm() {
-        if (!state.selectedObjectId) return;
-        const layer = findUserLayerById(state.selectedObjectId);
-        if (!layer) return;
-
-        const m = layer._geoMeta;
-        m.name = document.getElementById('propName').value;
-        m.category = document.getElementById('propCategory').value;
-        m.reliability = document.getElementById('propReliability').value;
-        m.color = document.getElementById('propColor').value;
-        m.opacity = parseFloat(document.getElementById('propOpacity').value);
-        m.description = document.getElementById('propDescription').value;
-        m.source = document.getElementById('propSource').value;
-        m.updatedAt = new Date().toISOString();
-
-        document.getElementById('propReliabilityBadge').textContent = m.reliability;
-        document.getElementById('propColorHex').textContent = m.color;
-        document.getElementById('propOpacityVal').textContent = `${Math.round(m.opacity * 100)}%`;
-        document.getElementById('propModified').textContent = formatDateTime(m.updatedAt);
-
-        if (layer.setStyle) {
-          layer.setStyle({
-            color: m.color,
-            fillColor: m.color,
-            opacity: m.opacity,
-            fillOpacity: Math.min(m.opacity, 0.35),
-          });
-        } else if (layer instanceof L.Marker) {
-          layer.setIcon(createDotIcon(m.color, 13));
-        }
-
-        saveUserObjectsToProject();
-      }
-
-      function deleteSelectedObject() {
-        if (!state.selectedObjectId) {
-          showToast('Select a user-created object first', 'warning');
-          return;
-        }
-        const layer = findUserLayerById(state.selectedObjectId);
-        if (!layer) return;
-
-        pushUndoState();
-        getLayer('user').group.removeLayer(layer);
-        state.selectedObjectId = null;
-        document.getElementById('propertiesForm').classList.add('hidden');
-        document.getElementById('propertiesEmptyState').classList.remove('hidden');
-        saveUserObjectsToProject();
-        renderLayersPanel();
-        showToast('Object deleted', 'info');
-      }
-
-      function duplicateSelectedObject() {
-        if (!state.selectedObjectId) {
-          showToast('Select a user-created object first', 'warning');
-          return;
-        }
-        const orig = findUserLayerById(state.selectedObjectId);
-        if (!orig) return;
-
-        pushUndoState();
-        const meta = {
-          ...orig._geoMeta,
-          id: uid('feat'),
-          name: `${orig._geoMeta.name} (Copy)`,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
-
-        let clone;
-        const offset = 0.08;
-        if (orig instanceof L.Marker) {
-          const ll = orig.getLatLng();
-          clone = L.marker([ll.lat + offset, ll.lng + offset]);
-        } else if (orig instanceof L.Circle) {
-          const ll = orig.getLatLng();
-          clone = L.circle([ll.lat + offset, ll.lng + offset], { radius: orig.getRadius() });
-        } else {
-          const gj = orig.toGeoJSON();
-          const shifted = turf.transformTranslate(gj, 10, 45);
-          clone = L.geoJSON(shifted).getLayers()[0];
-        }
-
-        attachUserObject(clone, meta);
-        saveUserObjectsToProject();
-        selectUserObject(meta.id);
-        showToast('Object duplicated', 'success');
-      }
-
-      // ============================================================
-      // 8. TURF.JS MEASUREMENT TOOLS
-      // ============================================================
-      function addMeasurePoint(latlng) {
-        state.measurePoints.push([latlng.lng, latlng.lat]);
-        L.circleMarker(latlng, { radius: 4, color: '#f59e0b', fillColor: '#f59e0b', fillOpacity: 1 }).addTo(state.measureLayerGroup);
-
-        const out = document.getElementById('measureOutput');
-        if (state.activeTool === 'measure-distance') {
-          if (state.measurePoints.length >= 2) {
-            const line = turf.lineString(state.measurePoints);
-            const km = turf.length(line, { units: 'kilometers' });
-            state.measureLayerGroup.eachLayer((l) => { if (l instanceof L.Polyline) state.measureLayerGroup.removeLayer(l); });
-            L.polyline(state.measurePoints.map((p) => [p[1], p[0]]), { color: '#f59e0b', weight: 2.5, dashArray: '6 4' }).addTo(state.measureLayerGroup);
-            out.textContent = `Distance: ${km.toFixed(2)} km (${(km * 1000).toFixed(0)} m)`;
-          }
-        } else if (state.activeTool === 'measure-area') {
-          if (state.measurePoints.length >= 3) {
-            const closed = [...state.measurePoints, state.measurePoints[0]];
-            const poly = turf.polygon([closed]);
-            const areaM2 = turf.area(poly);
-            const perimKm = turf.length(turf.polygonToLine(poly), { units: 'kilometers' });
-            state.measureLayerGroup.eachLayer((l) => { if (l instanceof L.Polygon) state.measureLayerGroup.removeLayer(l); });
-            L.polygon(state.measurePoints.map((p) => [p[1], p[0]]), { color: '#f59e0b', fillColor: '#f59e0b', fillOpacity: 0.2, weight: 2 }).addTo(state.measureLayerGroup);
-            out.textContent = `Area: ${(areaM2 / 1e6).toFixed(2)} km² | Perimeter: ${perimKm.toFixed(2)} km`;
-          }
-        }
-      }
-
-      // ============================================================
-      // 9. PROJECT STORAGE, UNDO/REDO, EXPORT/IMPORT
-      // ============================================================
-      function loadProjects() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          state.projects = raw ? JSON.parse(raw) : [];
-        } catch (_) {
-          state.projects = [];
-        }
-
-        if (state.projects.length === 0) {
-          state.projects.push({
-            id: uid('proj'),
-            name: 'Ukraine Ops Demo',
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-            objects: [],
-          });
-        }
-
-        const activeId = localStorage.getItem(ACTIVE_PROJECT_KEY);
-        state.activeProjectId = state.projects.some((p) => p.id === activeId) ? activeId : state.projects[0].id;
-        document.getElementById('activeProjectNameLabel').textContent = getActiveProject().name;
-        loadUserObjectsFromProject();
-      }
-
-      function getActiveProject() {
-        return state.projects.find((p) => p.id === state.activeProjectId) || state.projects[0];
-      }
-
-      function serializeUserObjects() {
-        const items = [];
-        getLayer('user').group.eachLayer((layer) => {
-          if (!layer._geoMeta) return;
-          if (layer instanceof L.Circle) {
-            const ll = layer.getLatLng();
-            items.push({
-              meta: layer._geoMeta,
-              geometryType: 'Circle',
-              center: [ll.lat, ll.lng],
-              radius: layer.getRadius(),
-            });
-          } else {
-            items.push({
-              meta: layer._geoMeta,
-              geometryType: 'GeoJSON',
-              geojson: layer.toGeoJSON(),
-            });
-          }
-        });
-        return items;
-      }
-
-      function saveUserObjectsToProject() {
-        const proj = getActiveProject();
-        proj.objects = serializeUserObjects();
-        proj.updatedAt = new Date().toISOString();
-        persistProjects();
-      }
-
-      function persistProjects() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.projects));
-        localStorage.setItem(ACTIVE_PROJECT_KEY, state.activeProjectId);
-        const status = document.getElementById('saveStatus');
-        status.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>SAVED</span>`;
-      }
-
-      function loadUserObjectsFromProject() {
-        const userGroup = getLayer('user').group;
-        userGroup.clearLayers();
-        const proj = getActiveProject();
-        (proj.objects || []).forEach((item) => {
-          let layer;
-          if (item.geometryType === 'Circle') {
-            layer = L.circle(item.center, { radius: item.radius });
-          } else if (item.geojson) {
-            layer = L.geoJSON(item.geojson).getLayers()[0];
-          }
-          if (layer) attachUserObject(layer, item.meta);
-        });
-        renderLayersPanel();
-      }
-
-      function pushUndoState() {
-        state.undoStack.push(JSON.stringify(serializeUserObjects()));
-        if (state.undoStack.length > 25) state.undoStack.shift();
-        state.redoStack = [];
-      }
-
-      function undo() {
-        if (state.undoStack.length === 0) return showToast('Nothing to undo', 'info');
-        state.redoStack.push(JSON.stringify(serializeUserObjects()));
-        const prev = JSON.parse(state.undoStack.pop());
-        getActiveProject().objects = prev;
-        loadUserObjectsFromProject();
-        persistProjects();
-        showToast('Undid last action', 'info');
-      }
-
-      function redo() {
-        if (state.redoStack.length === 0) return showToast('Nothing to redo', 'info');
-        state.undoStack.push(JSON.stringify(serializeUserObjects()));
-        const next = JSON.parse(state.redoStack.pop());
-        getActiveProject().objects = next;
-        loadUserObjectsFromProject();
-        persistProjects();
-        showToast('Redid action', 'info');
-      }
-
-      function renderProjectsModal() {
-        const list = document.getElementById('projectsList');
-        list.innerHTML = '';
-        state.projects.forEach((p) => {
-          const isActive = p.id === state.activeProjectId;
-          const row = document.createElement('div');
-          row.className = `flex items-center justify-between gap-2 p-2 rounded-lg border ${isActive ? 'border-cyan-400/50 bg-cyan-500/10' : 'border-white/10 bg-[#0b0e14]/60'}`;
-          row.innerHTML = `
-            <button data-pid="${p.id}" class="proj-open flex-1 text-left min-w-0">
-              <div class="text-xs font-medium text-white truncate">${p.name}</div>
-              <div class="text-[10px] font-mono text-slate-400">${(p.objects || []).length} objects • ${formatDateTime(p.updatedAt)}</div>
-            </button>
-            <button data-pid="${p.id}" class="proj-del p-1.5 rounded text-slate-400 hover:text-rose-400 hover:bg-rose-500/15" title="Delete Project"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-          `;
-          list.appendChild(row);
-        });
-        lucide.createIcons();
-
-        list.querySelectorAll('.proj-open').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.activeProjectId = btn.dataset.pid;
-            document.getElementById('activeProjectNameLabel').textContent = getActiveProject().name;
-            loadUserObjectsFromProject();
-            persistProjects();
-            renderProjectsModal();
-            showToast(`Opened project: ${getActiveProject().name}`, 'success');
-          });
-        });
-
-        list.querySelectorAll('.proj-del').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            if (state.projects.length === 1) return showToast('Cannot delete the only project', 'warning');
-            state.projects = state.projects.filter((x) => x.id !== btn.dataset.pid);
-            if (state.activeProjectId === btn.dataset.pid) {
-              state.activeProjectId = state.projects[0].id;
-              document.getElementById('activeProjectNameLabel').textContent = getActiveProject().name;
-              loadUserObjectsFromProject();
-            }
-            persistProjects();
-            renderProjectsModal();
-            showToast('Project deleted', 'info');
-          });
-        });
-      }
-
-      function downloadFile(content, filename, mime) {
+      // Exports
+      function downloadFile(filename, content, mime) {
         const blob = new Blob([content], { type: mime });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -1705,427 +2137,188 @@
         URL.revokeObjectURL(url);
       }
 
-      function exportGeoJSON() {
-        const features = [];
-        getLayer('user').group.eachLayer((l) => {
-          if (l instanceof L.Circle) {
-            const pt = turf.point([l.getLatLng().lng, l.getLatLng().lat], { ...l._geoMeta, radius: l.getRadius() });
-            features.push(pt);
-          } else if (l.toGeoJSON) {
-            const gj = l.toGeoJSON();
-            gj.properties = { ...l._geoMeta };
-            features.push(gj);
-          }
-        });
-        downloadFile(JSON.stringify({ type: 'FeatureCollection', features }, null, 2), `${getActiveProject().name.replace(/\s+/g, '_')}.geojson`, 'application/geo+json');
-        showToast('Exported GeoJSON', 'success');
-      }
-
-      function exportCSV() {
-        const rows = [['Name', 'Category', 'Reliability', 'Source', 'Description', 'CreatedAt']];
-        getLayer('user').group.eachLayer((l) => {
-          if (!l._geoMeta) return;
-          const m = l._geoMeta;
-          rows.push([m.name, m.category, m.reliability, m.source, (m.description || '').replace(/\n/g, ' '), m.createdAt]);
-        });
-        const csv = rows.map((r) => r.map((v) => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
-        downloadFile(csv, `${getActiveProject().name.replace(/\s+/g, '_')}.csv`, 'text/csv');
-        showToast('Exported CSV', 'success');
-      }
-
-      // ============================================================
-      // 10. SEARCH AUTOCOMPLETE
-      // ============================================================
-      function handleSearch(query) {
-        const dd = document.getElementById('searchDropdown');
-        const q = query.trim().toLowerCase();
-        document.getElementById('btnClearSearch').classList.toggle('hidden', !q);
-
-        if (!q) {
-          dd.classList.add('hidden');
-          return;
-        }
-
-        const results = [];
-        DEMO_SETTLEMENTS.forEach((s) => {
-          if (s.name.toLowerCase().includes(q)) results.push({ label: s.name, cat: 'Settlement', lat: s.lat, lng: s.lng, zoom: 11 });
-        });
-        DEMO_OBLAST_CENTERS.forEach((r) => {
-          if (r.name.toLowerCase().includes(q)) results.push({ label: r.name, cat: 'Region', lat: r.lat, lng: r.lng, zoom: 10 });
-        });
-        getLayer('user').group.eachLayer((l) => {
-          if (l._geoMeta && l._geoMeta.name.toLowerCase().includes(q)) {
-            const center = l.getLatLng ? l.getLatLng() : l.getBounds().getCenter();
-            results.push({ label: l._geoMeta.name, cat: 'User Object', lat: center.lat, lng: center.lng, zoom: 12, id: l._geoMeta.id });
-          }
-        });
-
-        dd.classList.remove('hidden');
-        if (results.length === 0) {
-          dd.innerHTML = `<div class="p-3 text-xs text-slate-500">No matches found for "${query}"</div>`;
-          return;
-        }
-
-        dd.innerHTML = results.map((r, i) => `
-          <button data-idx="${i}" class="search-res w-full px-3 py-2 text-left hover:bg-white/10 flex items-center justify-between border-b border-white/5 last:border-none">
-            <span class="text-xs text-slate-200">${r.label}</span>
-            <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-400">${r.cat}</span>
-          </button>
-        `).join('');
-
-        dd.querySelectorAll('.search-res').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const item = results[parseInt(btn.dataset.idx, 10)];
-            state.map.flyTo([item.lat, item.lng], item.zoom, { duration: 1.0 });
-            if (item.id) selectUserObject(item.id);
-            dd.classList.add('hidden');
-            showToast(`Navigated to ${item.label}`, 'info');
-          });
-        });
-      }
-
-      // ============================================================
-      // 11. UI HELPERS & EVENT BINDINGS
-      // ============================================================
-      function switchRightTab(tab) {
-        document.querySelectorAll('.rtab-btn').forEach((b) => {
-          const active = b.dataset.rtab === tab;
-          b.classList.toggle('border-cyan-400', active);
-          b.classList.toggle('text-cyan-400', active);
-          b.classList.toggle('bg-cyan-500/5', active);
-          b.classList.toggle('border-transparent', !active);
-          b.classList.toggle('text-slate-400', !active);
-        });
-        document.getElementById('tabLayers').classList.toggle('hidden', tab !== 'layers');
-        document.getElementById('tabProperties').classList.toggle('hidden', tab !== 'properties');
-      }
-
-      function hideContextMenu() {
-        document.getElementById('contextMenu').style.display = 'none';
-      }
-
-      function copyToClipboard(text) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
-        showToast('Copied to clipboard', 'success');
-      }
-
-      function updateClocks() {
-        const now = new Date();
-        document.getElementById('clockUtc').textContent = now.toISOString().slice(11, 19);
-        document.getElementById('clockLocal').textContent = now.toLocaleTimeString('en-GB', { hour12: false, timeZone: 'Europe/Kyiv' });
-      }
-
-      function bindUIEvents() {
-        // Basemap switches
-        document.querySelectorAll('.bm-pill').forEach((btn) => {
-          btn.addEventListener('click', () => switchBasemap(btn.dataset.basemap));
-        });
-        document.getElementById('mobileBasemapSelect').addEventListener('change', (e) => switchBasemap(e.target.value));
-
-        // Left tool buttons
-        document.querySelectorAll('.tool-btn[data-tool]').forEach((btn) => {
-          btn.addEventListener('click', () => setActiveTool(btn.dataset.tool));
-        });
-
-        document.getElementById('btnEditSelected').addEventListener('click', () => {
-          if (!state.selectedObjectId) return showToast('Select a user object to edit', 'warning');
-          const layer = findUserLayerById(state.selectedObjectId);
-          if (layer && layer.editing) {
-            if (state.editHandler) state.editHandler.disable();
-            layer.editing.enable();
-            state.editHandler = layer.editing;
-            showToast('Vertex editing enabled. Click Save or Escape when done.', 'info');
-          } else {
-            showToast('This object type does not support vertex editing', 'info');
-          }
-        });
-
-        document.getElementById('btnDuplicateSelected').addEventListener('click', duplicateSelectedObject);
-        document.getElementById('btnDeleteSelected').addEventListener('click', deleteSelectedObject);
-        document.getElementById('btnUndo').addEventListener('click', undo);
-        document.getElementById('btnRedo').addEventListener('click', redo);
-        document.getElementById('btnToggleGrid').addEventListener('click', toggleGrid);
-
-        // Measurement controls
-        document.getElementById('btnFinishMeasure').addEventListener('click', () => setActiveTool('select'));
-        document.getElementById('btnCancelMeasure').addEventListener('click', () => {
-          state.measureLayerGroup.clearLayers();
-          setActiveTool('select');
-        });
-
-        // Right panel tabs
-        document.querySelectorAll('.rtab-btn').forEach((b) => {
-          b.addEventListener('click', () => switchRightTab(b.dataset.rtab));
-        });
-
-        // Add custom layer
-        document.getElementById('btnAddCustomLayer').addEventListener('click', () => {
-          const name = `Custom Layer ${state.layers.length - 5}`;
-          const newLayer = {
-            id: uid('layer'),
-            name,
-            color: '#38bdf8',
-            opacity: 0.9,
-            visible: true,
-            system: false,
-            group: L.featureGroup().addTo(state.map),
-          };
-          state.layers.push(newLayer);
-          renderLayersPanel();
-          showToast(`Created "${name}"`, 'success');
-        });
-
-        // Properties live form updates
-        ['propName', 'propCategory', 'propReliability', 'propColor', 'propOpacity', 'propDescription', 'propSource'].forEach((id) => {
-          document.getElementById(id).addEventListener('input', updateSelectedObjectFromForm);
-        });
-        document.getElementById('propBtnDuplicate').addEventListener('click', duplicateSelectedObject);
-        document.getElementById('propBtnDelete').addEventListener('click', deleteSelectedObject);
-
-        // Context Menu Actions
-        document.querySelectorAll('#contextMenu button').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const act = btn.dataset.ctx;
-            const ll = state.contextLatLng;
-            hideContextMenu();
-            if (!ll) return;
-            if (act === 'copy-coords') copyToClipboard(`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`);
-            else if (act === 'center-here') state.map.panTo(ll);
-            else if (act === 'add-marker') {
-              const marker = L.marker(ll);
-              const meta = {
-                id: uid('feat'),
-                type: 'marker',
-                name: `Marker @ ${ll.lat.toFixed(2)}, ${ll.lng.toFixed(2)}`,
-                category: 'Custom',
-                description: '',
-                source: 'User Context Menu',
-                reliability: 'VERIFIED',
-                color: '#10b981',
-                opacity: 0.95,
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString(),
-              };
-              pushUndoState();
-              attachUserObject(marker, meta);
-              saveUserObjectsToProject();
-              selectUserObject(meta.id);
-              showToast('Marker added', 'success');
-            } else if (act === 'measure-from') {
-              setActiveTool('measure-distance');
-              addMeasurePoint(ll);
-            }
-          });
-        });
-
-        // Global Search
-        const searchInput = document.getElementById('globalSearchInput');
-        searchInput.addEventListener('input', (e) => handleSearch(e.target.value));
-        document.getElementById('btnClearSearch').addEventListener('click', () => {
-          searchInput.value = '';
-          handleSearch('');
-        });
-
-        // Timeline controls
-        document.getElementById('timelineSlider').addEventListener('input', (e) => {
-          renderHistoricalSnapshot(parseInt(e.target.value, 10));
-        });
-        document.getElementById('timelineDatePicker').addEventListener('change', (e) => {
-          const target = e.target.value;
-          const idx = HISTORICAL_SNAPSHOTS.findIndex((s) => s.date >= target);
-          renderHistoricalSnapshot(idx === -1 ? HISTORICAL_SNAPSHOTS.length - 1 : idx);
-        });
-        document.getElementById('btnTimelinePrev').addEventListener('click', () => {
-          if (state.timelineIndex > 0) renderHistoricalSnapshot(state.timelineIndex - 1);
-        });
-        document.getElementById('btnTimelineNext').addEventListener('click', () => {
-          if (state.timelineIndex < HISTORICAL_SNAPSHOTS.length - 1) renderHistoricalSnapshot(state.timelineIndex + 1);
-        });
-        document.getElementById('btnTimelinePlay').addEventListener('click', () => {
-          state.timelinePlaying = !state.timelinePlaying;
-          const icon = document.getElementById('timelinePlayIcon');
-          if (state.timelinePlaying) {
-            icon.setAttribute('data-lucide', 'pause');
-            lucide.createIcons();
-            const speed = parseInt(document.getElementById('timelineSpeed').value, 10);
-            state.timelineTimer = setInterval(() => {
-              const next = (state.timelineIndex + 1) % HISTORICAL_SNAPSHOTS.length;
-              renderHistoricalSnapshot(next);
-            }, speed);
-          } else {
-            clearInterval(state.timelineTimer);
-            icon.setAttribute('data-lucide', 'play');
-            lucide.createIcons();
-          }
-        });
-
-        // Toggle Timeline & Legend
-        document.getElementById('btnToggleTimeline').addEventListener('click', () => {
-          document.getElementById('timelineBar').classList.toggle('hidden');
-        });
-        document.getElementById('btnToggleLegend').addEventListener('click', () => {
-          document.getElementById('legendBody').classList.toggle('hidden');
-          document.getElementById('legendChevron').classList.toggle('rotate-180');
-        });
-
-        // Fullscreen
-        document.getElementById('btnFullscreen').addEventListener('click', () => {
-          if (!document.fullscreenElement) document.documentElement.requestFullscreen();
-          else document.exitFullscreen();
-        });
-
-        // Mobile Drawer Toggles
-        document.getElementById('btnToggleLeftMobile').addEventListener('click', () => {
-          document.getElementById('leftPanel').classList.toggle('open');
-        });
-        document.getElementById('btnToggleRightMobile').addEventListener('click', () => {
-          document.getElementById('rightPanel').classList.toggle('open');
-        });
-
-        // Quick Save
-        document.getElementById('btnQuickSave').addEventListener('click', () => {
-          saveUserObjectsToProject();
-          showToast('Project saved to local storage', 'success');
-        });
-
-        // Projects Modal
-        document.getElementById('btnOpenProjects').addEventListener('click', () => {
-          renderProjectsModal();
-          document.getElementById('projectsModal').classList.remove('hidden');
-        });
-        document.getElementById('btnCloseProjects').addEventListener('click', () => {
-          document.getElementById('projectsModal').classList.add('hidden');
-        });
-        document.getElementById('btnCreateProject').addEventListener('click', () => {
-          const inp = document.getElementById('newProjectName');
-          const name = inp.value.trim();
-          if (!name) return showToast('Enter a project name', 'warning');
-          const proj = { id: uid('proj'), name, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), objects: [] };
-          state.projects.push(proj);
-          state.activeProjectId = proj.id;
-          inp.value = '';
-          document.getElementById('activeProjectNameLabel').textContent = name;
-          loadUserObjectsFromProject();
-          persistProjects();
-          renderProjectsModal();
-          showToast(`Created project: ${name}`, 'success');
-        });
-
-        document.getElementById('btnExportGeoJSON').addEventListener('click', exportGeoJSON);
-        document.getElementById('btnExportJSON').addEventListener('click', () => {
-          downloadFile(JSON.stringify(getActiveProject(), null, 2), `${getActiveProject().name.replace(/\s+/g, '_')}.json`, 'application/json');
-          showToast('Exported JSON project backup', 'success');
-        });
-        document.getElementById('btnExportCSV').addEventListener('click', exportCSV);
-        document.getElementById('importFileInput').addEventListener('change', (e) => {
-          const file = e.target.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            try {
-              const data = JSON.parse(ev.target.result);
-              pushUndoState();
-              if (data.type === 'FeatureCollection' && Array.isArray(data.features)) {
-                data.features.forEach((f) => {
-                  const layer = L.geoJSON(f).getLayers()[0];
-                  if (layer) {
-                    const meta = {
-                      id: uid('feat'),
-                      name: (f.properties && f.properties.name) || 'Imported Feature',
-                      category: (f.properties && f.properties.category) || 'Custom',
-                      description: (f.properties && f.properties.description) || '',
-                      source: 'Imported GeoJSON',
-                      reliability: 'VERIFIED',
-                      color: (f.properties && f.properties.color) || '#00e5ff',
-                      opacity: 0.85,
-                      createdAt: new Date().toISOString(),
-                      updatedAt: new Date().toISOString(),
-                    };
-                    attachUserObject(layer, meta);
-                  }
-                });
-                saveUserObjectsToProject();
-                showToast(`Imported ${data.features.length} GeoJSON features`, 'success');
-              } else if (Array.isArray(data.objects)) {
-                getActiveProject().objects = data.objects;
-                loadUserObjectsFromProject();
-                persistProjects();
-                showToast('Imported project backup', 'success');
-              }
-            } catch (_) {
-              showToast('Invalid JSON / GeoJSON file', 'error');
-            }
-          };
-          reader.readAsText(file);
-        });
-
-        // API Config Modal
-        document.getElementById('btnOpenApiConfig').addEventListener('click', () => {
-          const saved = JSON.parse(localStorage.getItem(API_CONFIG_KEY) || '{}');
-          document.getElementById('cfgTileUrl').value = saved.tileUrl || '';
-          document.getElementById('cfgApiKey').value = saved.apiKey || '';
-          document.getElementById('apiConfigModal').classList.remove('hidden');
-        });
-        document.getElementById('btnCloseApiConfig').addEventListener('click', () => {
-          document.getElementById('apiConfigModal').classList.add('hidden');
-        });
-        document.getElementById('btnSaveApiConfig').addEventListener('click', () => {
-          const tileUrl = document.getElementById('cfgTileUrl').value.trim();
-          const apiKey = document.getElementById('cfgApiKey').value.trim();
-          localStorage.setItem(API_CONFIG_KEY, JSON.stringify({ tileUrl, apiKey }));
-          if (tileUrl) {
-            const url = tileUrl.replace('{API_KEY}', apiKey);
-            state.basemaps.custom = L.tileLayer(url, { maxZoom: 19 });
-            switchBasemap('custom');
-          }
-          document.getElementById('apiConfigModal').classList.add('hidden');
-          showToast('API configuration saved locally', 'success');
-        });
-
-        // Hide context menu on global click
-        document.addEventListener('click', (e) => {
-          if (!e.target.closest('#contextMenu')) hideContextMenu();
-          if (!e.target.closest('#searchDropdown') && !e.target.closest('#globalSearchInput')) {
-            document.getElementById('searchDropdown').classList.add('hidden');
-          }
-        });
-
-        // Keyboard shortcuts
-        document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape') setActiveTool('select');
-          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-            e.preventDefault();
-            saveUserObjectsToProject();
-            showToast('Project saved', 'success');
-          }
-          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-            e.preventDefault();
-            undo();
-          }
-          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
-            e.preventDefault();
-            redo();
-          }
-        });
-      }
-
-      // ============================================================
-      // 12. BOOTSTRAP APPLICATION
-      // ============================================================
-      window.addEventListener('DOMContentLoaded', () => {
-        lucide.createIcons();
-        initMap();
-        loadProjects();
-        bindUIEvents();
-        updateClocks();
-        setInterval(updateClocks, 1000);
-        showToast('UKR-GEOINT Platform Ready (Demo Data Loaded)', 'info');
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        downloadFile('ukr-geoint-project.json', JSON.stringify({ name: state.projectName, layers: state.layers, objects: state.objects }, null, 2), 'application/json');
       });
+
+      document.getElementById('exportGeoJsonBtn').addEventListener('click', () => {
+        const features = state.objects.map((o) => {
+          let geometry = null;
+          if (o.type === 'marker') geometry = { type: 'Point', coordinates: [o.coords[1], o.coords[0]] };
+          else if (o.type === 'polyline') geometry = { type: 'LineString', coordinates: o.coords.map(([a, b]) => [b, a]) };
+          else if (o.type === 'polygon' || o.type === 'rectangle') {
+            const ring = o.coords.map(([a, b]) => [b, a]);
+            ring.push(ring[0]);
+            geometry = { type: 'Polygon', coordinates: [ring] };
+          }
+          return { type: 'Feature', properties: { name: o.name, category: o.category, reliability: o.reliability, source: o.source }, geometry };
+        }).filter((f) => f.geometry);
+        downloadFile('ukr-geoint-objects.geojson', JSON.stringify({ type: 'FeatureCollection', features }, null, 2), 'application/geo+json');
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        const rows = ['id,name,type,category,reliability,source'];
+        state.objects.forEach((o) => rows.push(`"${o.id}","${o.name}","${o.type}","${o.category}","${o.reliability}","${o.source || ''}"`));
+        downloadFile('ukr-geoint-objects.csv', rows.join('\n'), 'text/csv');
+      });
+
+      document.getElementById('exportPngBtn').addEventListener('click', () => {
+        const c = map.getCenter();
+        toast(`Center ${c.lat.toFixed(4)}, ${c.lng.toFixed(4)} · Zoom ${map.getZoom()} · Basemap ${state.currentBasemap}`);
+      });
+
+      // Project Storage
+      function saveAutoProject() {
+        const payload = {
+          name: state.projectName,
+          layers: state.layers,
+          objects: state.objects,
+          savedAt: new Date().toISOString()
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      }
+
+      function loadAutoProject() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            state.objects = createSeedObjects();
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          state.projectName = parsed.name || 'Default OSINT Project';
+          if (Array.isArray(parsed.layers) && parsed.layers.length) state.layers = parsed.layers;
+          if (Array.isArray(parsed.objects) && parsed.objects.length) state.objects = parsed.objects;
+          else state.objects = createSeedObjects();
+        } catch {
+          state.objects = createSeedObjects();
+        }
+      }
+
+      // Modal Helpers
+      const modalBackdrop = document.getElementById('modalBackdrop');
+      function openModal(title, bodyHtml, footerButtons) {
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalBody').innerHTML = bodyHtml;
+        const footer = document.getElementById('modalFooter');
+        footer.innerHTML = '';
+        footerButtons.forEach((b) => {
+          const btn = document.createElement('button');
+          btn.className = `btn ${b.className || ''}`;
+          btn.textContent = b.label;
+          btn.addEventListener('click', b.onClick);
+          footer.appendChild(btn);
+        });
+        modalBackdrop.classList.add('open');
+      }
+      document.getElementById('modalClose').addEventListener('click', () => modalBackdrop.classList.remove('open'));
+
+      document.getElementById('projectsBtn').addEventListener('click', () => {
+        openModal(
+          'Project Management (LocalStorage)',
+          `
+            <div class="field">
+              <label>Project Name</label>
+              <input id="projNameInput" type="text" value="${state.projectName}" />
+            </div>
+            <div class="kv-box">
+              <div class="kv-label">Stored Objects</div>
+              <div class="kv-val">${state.objects.length} items · Auto-saved locally</div>
+            </div>
+          `,
+          [
+            {
+              label: 'Reset Demo Data',
+              className: 'danger',
+              onClick: () => {
+                pushHistory();
+                state.objects = createSeedObjects();
+                renderObjects();
+                modalBackdrop.classList.remove('open');
+                toast('Reset to demonstration seed data');
+              }
+            },
+            {
+              label: 'Save Project',
+              className: 'active',
+              onClick: () => {
+                state.projectName = document.getElementById('projNameInput').value || 'Untitled Project';
+                saveAutoProject();
+                modalBackdrop.classList.remove('open');
+                toast('Project saved');
+              }
+            }
+          ]
+        );
+      });
+
+      document.getElementById('apiConfigBtn').addEventListener('click', () => {
+        const saved = JSON.parse(localStorage.getItem(API_KEY_STORAGE) || '{}');
+        openModal(
+          'External API Configuration',
+          `
+            <p style="font-size:12px;color:var(--text-secondary);">No API keys are hardcoded. Optional external feeds require your own key.</p>
+            <div class="field">
+              <label>Custom Tile / Imagery API Key</label>
+              <input id="apiKeyInput" type="password" value="${saved.tileKey || ''}" placeholder="Optional" />
+            </div>
+          `,
+          [
+            {
+              label: 'Save',
+              className: 'active',
+              onClick: () => {
+                localStorage.setItem(API_KEY_STORAGE, JSON.stringify({ tileKey: document.getElementById('apiKeyInput').value }));
+                modalBackdrop.classList.remove('open');
+                toast('API configuration saved locally');
+              }
+            }
+          ]
+        );
+      });
+
+      // Bottom Bar & Clock
+      function updateBottomBar() {
+        const activeCount = state.layers.filter((l) => l.visible).length;
+        document.getElementById('activeLayersCount').textContent = `LAYERS: ${activeCount}/${state.layers.length}`;
+        const z = map.getZoom();
+        const approxScale = Math.round(591657550 / Math.pow(2, z));
+        document.getElementById('scaleReadout').textContent = `SCALE: 1:${approxScale.toLocaleString()}`;
+      }
+
+      map.on('mousemove', (e) => {
+        const ns = e.latlng.lat >= 0 ? 'N' : 'S';
+        const ew = e.latlng.lng >= 0 ? 'E' : 'W';
+        document.getElementById('cursorCoords').textContent =
+          `CURSOR: ${Math.abs(e.latlng.lat).toFixed(4)}° ${ns}, ${Math.abs(e.latlng.lng).toFixed(4)}° ${ew}`;
+      });
+      map.on('zoomend moveend', updateBottomBar);
+
+      setInterval(() => {
+        const now = new Date();
+        document.getElementById('clockLocal').textContent = `LOCAL: ${now.toLocaleTimeString()}`;
+      }, 1000);
+
+      // Keyboard Shortcuts
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          document.getElementById('undoBtn').click();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+          e.preventDefault();
+          document.getElementById('redoBtn').click();
+        } else if (e.key === 'Delete' || e.key === 'Backspace') {
+          if (document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+            deleteSelected();
+          }
+        }
+      });
+
+      // Init
+      lucide.createIcons();
+      loadAutoProject();
+      syncTimelineUI();
+      updateBottomBar();
     })();
   </script>
 </body>
