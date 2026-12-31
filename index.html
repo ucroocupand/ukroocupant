@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>UKR-GEOINT // Тактична геопросторова платформа</title>
+  <title>UKR-GEOINT // Багатошарова карта ТОТ та оперативної обстановки</title>
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -16,599 +16,426 @@
 
   <style>
     :root {
-      --bg-void: #0b0f17;
-      --bg-panel: rgba(16, 22, 34, 0.82);
-      --bg-panel-solid: #101622;
-      --bg-elevated: rgba(28, 38, 56, 0.9);
-      --bg-hover: rgba(56, 189, 248, 0.14);
-      --border-subtle: rgba(148, 163, 184, 0.16);
-      --border-strong: rgba(125, 211, 252, 0.36);
+      --bg-void: #0a0e14;
+      --bg-panel: rgba(15, 20, 29, 0.86);
+      --bg-panel-solid: #0f141d;
+      --bg-hover: rgba(148, 163, 184, 0.14);
+      --border-subtle: rgba(148, 163, 184, 0.18);
+      --border-strong: rgba(226, 232, 240, 0.28);
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #64748b;
 
-      --text-primary: #eef2f7;
-      --text-secondary: #9fb0c7;
-      --text-muted: #687890;
+      /* Палітра шарів як на референсних скріншотах */
+      --tot-long: #1f2421;
+      --tot-main: #7c2d25;
+      --liberated: #2e7d46;
+      --counter: #2563eb;
+      --grayzone: #94a3b8;
+      --border-raid: #b45309;
+      --front-line: #ef4444;
 
-      /* Оновлена збалансована кольорова гама */
-      --accent-sky: #38bdf8;
-      --accent-teal: #2dd4bf;
-      --accent-amber: #fbbf24;
-      --accent-coral: #fb7185;
-      --accent-sand: #d6c7a1;
-
-      --glass-blur: blur(16px);
+      --glass-blur: blur(14px);
       --radius-sm: 7px;
-      --radius-md: 12px;
+      --radius-md: 11px;
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-mono: 'JetBrains Mono', monospace;
-      --topbar-h: 52px;
+      --topbar-h: 50px;
       --bottombar-h: 30px;
-      --left-w: 280px;
-      --right-w: 324px;
-      --transition: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      --left-w: 286px;
+      --right-w: 332px;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      width: 100%; height: 100%; overflow: hidden;
-      background: var(--bg-void); color: var(--text-primary);
-      font-family: var(--font-sans); font-size: 13px; user-select: none;
-    }
-
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-void); color: var(--text-primary); font-family: var(--font-sans); font-size: 13px; }
 
     .topbar {
       position: fixed; top: 0; left: 0; right: 0; height: var(--topbar-h); z-index: 1000;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 14px;
-      background: var(--bg-panel); backdrop-filter: var(--glass-blur);
-      border-bottom: 1px solid var(--border-subtle);
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px;
+      background: var(--bg-panel); backdrop-filter: var(--glass-blur); border-bottom: 1px solid var(--border-subtle);
     }
+    .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+    .brand-badge { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: rgba(124, 45, 37, 0.35); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .search-box { display: flex; align-items: center; gap: 7px; height: 32px; width: min(380px, 42vw); padding: 0 10px; border-radius: var(--radius-sm); background: rgba(10, 14, 20, 0.78); border: 1px solid var(--border-subtle); }
+    .search-box input { flex: 1; background: transparent; border: none; outline: none; color: var(--text-primary); font-size: 12.5px; }
 
-    .brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-    .brand-badge {
-      width: 32px; height: 32px; border-radius: 9px;
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(45, 212, 191, 0.14));
-      border: 1px solid var(--border-strong); display: grid; place-items: center; color: var(--accent-sky);
-    }
-    .brand-title { font-weight: 700; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; display: flex; align-items: center; gap: 7px; }
-    .brand-tag {
-      font-family: var(--font-mono); font-size: 10px; padding: 1px 7px; border-radius: 999px;
-      background: rgba(45, 212, 191, 0.14); color: var(--accent-teal); border: 1px solid rgba(45, 212, 191, 0.35);
-    }
-
-    .search-wrap { position: relative; flex: 1; max-width: 440px; min-width: 140px; }
-    .search-input-box {
-      display: flex; align-items: center; gap: 8px; height: 33px; padding: 0 11px;
-      border-radius: var(--radius-sm); background: rgba(11, 15, 23, 0.72); border: 1px solid var(--border-subtle);
-      transition: border-color var(--transition);
-    }
-    .search-input-box:focus-within { border-color: var(--accent-sky); }
-    .search-input-box input { flex: 1; background: transparent; border: none; outline: none; color: var(--text-primary); font-size: 12.5px; }
-    .search-dropdown {
-      position: absolute; top: calc(100% + 6px); left: 0; right: 0; max-height: 320px; overflow-y: auto;
-      background: var(--bg-panel-solid); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
-      display: none; z-index: 2000; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
-    }
-    .search-dropdown.open { display: block; }
-    .search-item { padding: 8px 12px; display: flex; justify-content: space-between; cursor: pointer; border-bottom: 1px solid rgba(148, 163, 184, 0.08); }
-    .search-item:hover { background: var(--bg-hover); }
-
-    .top-actions { display: flex; align-items: center; gap: 6px; }
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 10px;
-      border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: rgba(24, 33, 49, 0.78);
-      color: var(--text-primary); font-size: 12px; font-weight: 500; cursor: pointer; transition: all var(--transition); white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 31px; padding: 0 10px;
+      border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: rgba(24, 32, 46, 0.82);
+      color: var(--text-primary); font-size: 12px; cursor: pointer; white-space: nowrap;
     }
-    .btn:hover:not(:disabled) { border-color: var(--border-strong); background: var(--bg-hover); color: #fff; }
-    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn.active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent-sky); color: var(--accent-sky); }
-    .btn.danger:hover:not(:disabled) { border-color: rgba(251, 113, 133, 0.6); background: rgba(251, 113, 133, 0.16); color: #fecdd3; }
-    .btn-icon { width: 32px; padding: 0; }
+    .btn:hover { border-color: var(--border-strong); background: var(--bg-hover); }
+    .btn.active { border-color: #60a5fa; background: rgba(37, 99, 235, 0.22); color: #bfdbfe; }
+    .btn-icon { width: 31px; padding: 0; }
 
-    .workspace { position: fixed; top: var(--topbar-h); bottom: var(--bottombar-h); left: 0; right: 0; overflow: hidden; }
-    #map { position: absolute; inset: 0; z-index: 1; background: #0c121d; }
-
-    .graticule-overlay {
-      position: absolute; inset: 0; pointer-events: none; z-index: 410; opacity: 0; transition: opacity var(--transition);
-      background-image:
-        linear-gradient(to right, rgba(125, 211, 252, 0.11) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(125, 211, 252, 0.11) 1px, transparent 1px);
-      background-size: 92px 92px;
-    }
-    .graticule-overlay.active { opacity: 1; }
+    .workspace { position: fixed; top: var(--topbar-h); bottom: var(--bottombar-h); left: 0; right: 0; }
+    #map { position: absolute; inset: 0; z-index: 1; background: #14191f; }
 
     .panel {
-      position: absolute; top: 12px; bottom: 12px; z-index: 700; display: flex; flex-direction: column;
+      position: absolute; top: 10px; bottom: 10px; z-index: 700; display: flex; flex-direction: column;
       background: var(--bg-panel); backdrop-filter: var(--glass-blur); border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
-      transition: transform var(--transition), opacity var(--transition); overflow: hidden;
+      border-radius: var(--radius-md); overflow: hidden; transition: transform 180ms ease, opacity 180ms ease;
     }
-    .panel-left { left: 12px; width: var(--left-w); }
+    .panel-left { left: 10px; width: var(--left-w); }
     .panel-left.collapsed { transform: translateX(calc(-100% - 20px)); opacity: 0; pointer-events: none; }
-    .panel-right { right: 12px; width: var(--right-w); }
+    .panel-right { right: 10px; width: var(--right-w); }
     .panel-right.collapsed { transform: translateX(calc(100% + 20px)); opacity: 0; pointer-events: none; }
 
-    .panel-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--border-subtle); background: rgba(18, 26, 40, 0.65); }
-    .panel-title { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent-sky); display: flex; align-items: center; gap: 6px; }
-    .panel-body { flex: 1; overflow-y: auto; padding: 11px; display: flex; flex-direction: column; gap: 13px; }
-    .section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 6px; }
+    .panel-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--border-subtle); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-secondary); }
+    .panel-body { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 
-    .tool-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-    .tool-btn {
-      display: flex; align-items: center; gap: 7px; padding: 7px 9px; border-radius: var(--radius-sm);
-      border: 1px solid var(--border-subtle); background: rgba(15, 22, 34, 0.72); color: var(--text-primary);
-      font-size: 11.5px; cursor: pointer; transition: all var(--transition);
+    .layer-card {
+      border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      background: rgba(10, 14, 20, 0.58); padding: 8px 9px; display: flex; flex-direction: column; gap: 6px;
     }
-    .tool-btn:hover { border-color: var(--border-strong); background: var(--bg-hover); }
-    .tool-btn.active { border-color: var(--accent-sky); background: rgba(56, 189, 248, 0.18); color: var(--accent-sky); }
-
-    .basemap-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-    .basemap-btn {
-      padding: 7px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);
-      background: rgba(15, 22, 34, 0.68); color: var(--text-secondary); font-size: 11px; font-weight: 500; cursor: pointer; text-align: center;
-    }
-    .basemap-btn:hover { color: var(--text-primary); border-color: var(--border-strong); }
-    .basemap-btn.active { color: var(--accent-teal); border-color: rgba(45, 212, 191, 0.6); background: rgba(45, 212, 191, 0.14); }
-
-    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px 10px 0; }
-    .tab-btn { padding: 6px 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); background: transparent; border: none; border-bottom: 2px solid transparent; cursor: pointer; }
-    .tab-btn.active { color: var(--accent-sky); border-bottom-color: var(--accent-sky); }
-
-    .layer-card { border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: rgba(15, 22, 34, 0.66); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
-    .layer-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .layer-name-wrap { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
-    .layer-name { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .layer-controls { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 7px; }
-    input[type="range"] { width: 100%; accent-color: var(--accent-sky); cursor: pointer; height: 4px; }
+    .layer-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .layer-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.35); flex-shrink: 0; }
+    .layer-name { font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .layer-controls { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 7px; }
+    input[type="range"] { width: 100%; accent-color: #60a5fa; cursor: pointer; height: 4px; }
     input[type="color"] { width: 22px; height: 22px; border: none; background: transparent; cursor: pointer; }
 
-    .field { display: flex; flex-direction: column; gap: 4px; }
-    .field label { font-size: 10.5px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; }
-    .field input, .field textarea { width: 100%; padding: 6px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: rgba(11, 15, 23, 0.8); color: var(--text-primary); font-size: 12px; outline: none; }
-    .kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .kv-box { padding: 6px 8px; border-radius: var(--radius-sm); background: rgba(11, 15, 23, 0.68); border: 1px solid var(--border-subtle); }
-    .kv-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
-    .kv-val { font-family: var(--font-mono); font-size: 11px; color: var(--accent-teal); margin-top: 2px; }
-
-    .floating-toggles { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 640; display: flex; gap: 6px; }
-    .timeline-dock {
-      position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 650;
-      width: min(680px, calc(100% - 40px)); background: var(--bg-panel); backdrop-filter: var(--glass-blur);
-      border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 9px 14px;
-      display: flex; flex-direction: column; gap: 7px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-    }
-    .timeline-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .timeline-controls { display: flex; align-items: center; gap: 5px; }
-    .timeline-date-readout { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--accent-sky); display: flex; align-items: center; gap: 7px; }
-    .demo-pill { font-size: 9.5px; padding: 1px 6px; border-radius: 999px; background: rgba(251, 191, 36, 0.16); color: var(--accent-amber); border: 1px solid rgba(251, 191, 36, 0.35); }
+    .tool-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .tool-btn { display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: rgba(10,14,20,0.62); color: var(--text-primary); font-size: 11.5px; cursor: pointer; }
+    .tool-btn.active { border-color: #60a5fa; background: rgba(37, 99, 235, 0.22); color: #dbeafe; }
 
     .legend-box {
-      position: absolute; bottom: 14px; left: calc(var(--left-w) + 24px); z-index: 620; width: 226px;
+      position: absolute; bottom: 14px; left: calc(var(--left-w) + 22px); z-index: 650; width: 245px;
       background: var(--bg-panel); backdrop-filter: var(--glass-blur); border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md); overflow: hidden; transition: left var(--transition);
+      border-radius: var(--radius-md); padding: 9px 11px; display: flex; flex-direction: column; gap: 6px;
     }
     body.left-collapsed .legend-box { left: 12px; }
-    .legend-header { padding: 7px 10px; display: flex; justify-content: space-between; cursor: pointer; font-size: 10.5px; font-weight: 700; text-transform: uppercase; border-bottom: 1px solid var(--border-subtle); }
-    .legend-body { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
-    .legend-body.collapsed { display: none; }
-    .legend-row { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-secondary); }
-    .legend-swatch { width: 14px; height: 10px; border-radius: 2px; }
+    .legend-title { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-secondary); }
+    .legend-item { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--text-secondary); }
 
+    .floating-toggles { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 640; display: flex; gap: 6px; }
     .bottombar {
       position: fixed; bottom: 0; left: 0; right: 0; height: var(--bottombar-h); z-index: 1000;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px;
-      background: var(--bg-panel); backdrop-filter: var(--glass-blur); border-top: 1px solid var(--border-subtle);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+      background: var(--bg-panel); border-top: 1px solid var(--border-subtle);
       font-family: var(--font-mono); font-size: 10.5px; color: var(--text-secondary);
     }
-    .bottom-group { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
-    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-teal); display: inline-block; margin-right: 5px; }
-
-    .toast-container { position: fixed; top: calc(var(--topbar-h) + 12px); right: calc(var(--right-w) + 24px); z-index: 4000; display: flex; flex-direction: column; gap: 7px; pointer-events: none; }
-    .toast { padding: 9px 13px; border-radius: var(--radius-sm); background: var(--bg-panel-solid); border: 1px solid var(--border-strong); font-size: 12px; }
-
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(7, 10, 17, 0.72); z-index: 5000; display: none; align-items: center; justify-content: center; padding: 16px; }
-    .modal-backdrop.open { display: flex; }
-    .modal { width: min(480px, 100%); background: var(--bg-panel-solid); border: 1px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden; }
-    .modal-header, .modal-footer { padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .modal-header { border-bottom: 1px solid var(--border-subtle); font-weight: 600; }
-    .modal-footer { border-top: 1px solid var(--border-subtle); justify-content: flex-end; }
-    .modal-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .toast-wrap { position: fixed; top: 64px; right: calc(var(--right-w) + 22px); z-index: 4000; display: flex; flex-direction: column; gap: 6px; }
+    .toast { background: var(--bg-panel-solid); border: 1px solid var(--border-strong); padding: 8px 12px; border-radius: var(--radius-sm); font-size: 12px; }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <div class="brand-badge"><i data-lucide="radar" size="16"></i></div>
-      <div class="brand-title">UKR-GEOINT <span class="brand-tag">GOOGLE BASE</span></div>
+      <div class="brand-badge"><i data-lucide="layers" size="15"></i></div>
+      <span>UKR-GEOINT // ТОТ ТА СЛОЇ</span>
     </div>
 
-    <div class="search-wrap">
-      <div class="search-input-box">
-        <i data-lucide="search" size="14" style="color:var(--text-muted)"></i>
-        <input id="searchInput" type="text" placeholder="Пошук міст України або об'єктів..." autocomplete="off" />
-        <button id="clearSearchBtn" class="btn btn-icon" style="height:22px;width:22px;border:none;background:transparent;"><i data-lucide="x" size="13"></i></button>
-      </div>
-      <div id="searchDropdown" class="search-dropdown"></div>
+    <div class="search-box">
+      <i data-lucide="search" size="14" style="color:var(--text-muted)"></i>
+      <input id="searchInput" type="text" placeholder="Швидкий перехід до напрямку (Харків, Покровськ, Суми, Запоріжжя)..." />
     </div>
 
-    <div class="top-actions">
-      <button id="projectsBtn" class="btn"><i data-lucide="folder-kanban" size="14"></i>Проєкти</button>
-      <button id="fullscreenBtn" class="btn btn-icon" title="Повний екран"><i data-lucide="maximize-2" size="14"></i></button>
+    <div style="display:flex;gap:6px;">
+      <button id="importAllBtn" class="btn"><i data-lucide="upload" size="14"></i>Імпорт GeoJSON / KML</button>
+      <input id="importFileInput" type="file" accept=".geojson,.json,.kml" style="display:none;" />
+      <button id="exportAllBtn" class="btn"><i data-lucide="download" size="14"></i>Експорт проєкту</button>
     </div>
   </header>
 
   <main class="workspace">
     <div id="map"></div>
-    <div id="graticuleOverlay" class="graticule-overlay"></div>
 
     <div class="floating-toggles">
-      <button id="toggleLeftBtn" class="btn active"><i data-lucide="wrench" size="13"></i>Інструменти</button>
-      <button id="toggleRightBtn" class="btn active"><i data-lucide="layers" size="13"></i>Шари</button>
+      <button id="toggleLeftBtn" class="btn active"><i data-lucide="pen-tool" size="13"></i>Редактор</button>
+      <button id="toggleRightBtn" class="btn active"><i data-lucide="layers" size="13"></i>Слої ТОТ</button>
     </div>
 
     <aside id="leftPanel" class="panel panel-left">
       <div class="panel-header">
-        <span class="panel-title"><i data-lucide="crosshair" size="14"></i>Керування</span>
-        <button id="closeLeftBtn" class="btn btn-icon" style="height:24px;width:24px;"><i data-lucide="chevron-left" size="14"></i></button>
+        <span>Інструменти нанесення</span>
+        <button id="closeLeftBtn" class="btn btn-icon" style="height:24px;width:24px;"><i data-lucide="chevron-left" size="13"></i></button>
       </div>
       <div class="panel-body">
-        <div>
-          <div class="section-label">Карта Google (основа)</div>
-          <div class="basemap-list" id="basemapList">
-            <button class="basemap-btn active" data-basemap="google_hybrid">Google Гібрид</button>
-            <button class="basemap-btn" data-basemap="google_roadmap">Google Схема</button>
-            <button class="basemap-btn" data-basemap="google_satellite">Google Супутник</button>
-            <button class="basemap-btn" data-basemap="google_terrain">Google Рельєф</button>
-          </div>
+        <div style="font-size:11px;color:var(--text-muted);">Цільовий шар для нових об'єктів:</div>
+        <select id="targetLayerSelect" class="btn" style="justify-content:flex-start;background:#0a0e14;"></select>
+
+        <div class="tool-grid" style="margin-top:4px;">
+          <button class="tool-btn active" data-tool="view"><i data-lucide="mouse-pointer" size="13"></i>Перегляд</button>
+          <button class="tool-btn" data-tool="polygon"><i data-lucide="pentagon" size="13"></i>Зона (полігон)</button>
+          <button class="tool-btn" data-tool="polyline"><i data-lucide="minus" size="13"></i>Лінія фронту</button>
+          <button class="tool-btn" data-tool="marker"><i data-lucide="map-pin" size="13"></i>Точка / Н.П.</button>
         </div>
 
-        <div>
-          <div class="section-label">Редактор об'єктів</div>
-          <div class="tool-grid">
-            <button class="tool-btn active" data-tool="select"><i data-lucide="mouse-pointer" size="13"></i>Вибір</button>
-            <button class="tool-btn" data-tool="marker"><i data-lucide="map-pin" size="13"></i>Маркер</button>
-            <button class="tool-btn" data-tool="polyline"><i data-lucide="minus" size="13"></i>Лінія</button>
-            <button class="tool-btn" data-tool="polygon"><i data-lucide="pentagon" size="13"></i>Полігон</button>
-            <button class="tool-btn" data-tool="rectangle"><i data-lucide="square" size="13"></i>Прямокутник</button>
-            <button class="tool-btn" data-tool="circle"><i data-lucide="circle" size="13"></i>Коло</button>
-          </div>
-        </div>
-
-        <div>
-          <div class="section-label">Вимірювання (Turf.js)</div>
-          <div class="tool-grid">
-            <button class="tool-btn" data-tool="measure-dist"><i data-lucide="ruler" size="13"></i>Відстань</button>
-            <button class="tool-btn" data-tool="measure-area"><i data-lucide="scan" size="13"></i>Площа</button>
-          </div>
-          <div id="measureReadout" class="kv-box" style="display:none;margin-top:6px;">
-            <div class="kv-label">Результат</div>
-            <div class="kv-val" id="measureValue">—</div>
-          </div>
-        </div>
-
-        <div>
-          <div class="section-label">Накладання</div>
-          <div class="tool-grid">
-            <button class="tool-btn" id="toggleGridBtn"><i data-lucide="grid" size="13"></i>Сітка</button>
-            <button class="tool-btn" id="deleteSelectedBtn" style="color:#fecdd3;"><i data-lucide="trash-2" size="13"></i>Видалити</button>
-          </div>
+        <div style="margin-top:6px;padding:9px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:rgba(10,14,20,0.55);font-size:11.5px;color:var(--text-secondary);line-height:1.5;">
+          Клікайте по карті для побудови зони або лінії, <b>подвійний клік</b> — завершити об'єкт. Збережені шари можна експортувати в GeoJSON/JSON або завантажити готовий файл з My Maps.
         </div>
       </div>
     </aside>
 
     <aside id="rightPanel" class="panel panel-right">
       <div class="panel-header">
-        <span class="panel-title"><i data-lucide="sliders" size="14"></i>Шари та інспектор</span>
-        <button id="closeRightBtn" class="btn btn-icon" style="height:24px;width:24px;"><i data-lucide="chevron-right" size="14"></i></button>
+        <span>Слої оперативної обстановки</span>
+        <button id="closeRightBtn" class="btn btn-icon" style="height:24px;width:24px;"><i data-lucide="chevron-right" size="13"></i></button>
       </div>
-      <div class="tabs">
-        <button class="tab-btn active" data-tab="layers">Шари</button>
-        <button class="tab-btn" data-tab="props">Властивості</button>
-        <button class="tab-btn" data-tab="export">Експорт</button>
-      </div>
-
-      <div class="panel-body" id="tabLayers">
-        <div style="display:flex;gap:6px;">
-          <button id="importLayerBtn" class="btn" style="flex:1;"><i data-lucide="upload" size="13"></i>Імпорт KML / GeoJSON</button>
-          <input type="file" id="importLayerFile" accept=".kml,.geojson,.json" style="display:none;" />
-        </div>
-        <div id="layersContainer" style="display:flex;flex-direction:column;gap:7px;"></div>
-      </div>
-
-      <div class="panel-body" id="tabProps" style="display:none;">
-        <div id="noSelectionMsg" style="color:var(--text-muted);font-size:12px;">Виберіть об'єкт на карті.</div>
-        <div id="propsForm" style="display:none;flex-direction:column;gap:9px;">
-          <div class="field"><label>Назва</label><input id="propName" type="text" /></div>
-          <div class="field"><label>Джерело</label><input id="propSource" type="text" /></div>
-          <div class="field"><label>Опис</label><textarea id="propDesc" style="min-height:60px;"></textarea></div>
-          <div class="kv-grid">
-            <div class="field"><label>Колір</label><input id="propColor" type="color" style="width:100%;height:32px;" /></div>
-            <div class="field"><label>Прозорість</label><input id="propOpacity" type="range" min="0.1" max="1" step="0.05" /></div>
-          </div>
-          <button id="savePropsBtn" class="btn active"><i data-lucide="check" size="13"></i>Застосувати</button>
-        </div>
-      </div>
-
-      <div class="panel-body" id="tabExport" style="display:none;">
-        <button id="exportGeoJsonBtn" class="btn"><i data-lucide="file-json" size="14"></i>Експорт GeoJSON</button>
-        <button id="exportJsonBtn" class="btn"><i data-lucide="braces" size="14"></i>Експорт JSON</button>
-      </div>
+      <div class="panel-body" id="layersList"></div>
     </aside>
 
     <div class="legend-box">
-      <div class="legend-header" id="legendToggle"><span>Легенда</span><span>▾</span></div>
-      <div class="legend-body" id="legendBody">
-        <div class="legend-row"><span class="legend-swatch" style="background:#38bdf8;"></span>Google основа (міста/кордони)</div>
-        <div class="legend-row"><span class="legend-swatch" style="background:#fb7185;"></span>Лінія фронту (Демо)</div>
-        <div class="legend-row"><span class="legend-swatch" style="background:#2dd4bf;"></span>Користувацькі маркери</div>
-        <div class="legend-row"><span class="legend-swatch" style="background:#fbbf24;"></span>Імпорт KML / Зовнішні шари</div>
-      </div>
-    </div>
-
-    <div class="timeline-dock">
-      <div class="timeline-top">
-        <div class="timeline-controls">
-          <button id="tlPrevBtn" class="btn btn-icon" style="height:26px;width:26px;"><i data-lucide="skip-back" size="13"></i></button>
-          <button id="tlPlayBtn" class="btn btn-icon" style="height:26px;width:26px;"><i data-lucide="play" size="13"></i></button>
-          <button id="tlNextBtn" class="btn btn-icon" style="height:26px;width:26px;"><i data-lucide="skip-forward" size="13"></i></button>
-        </div>
-        <div class="timeline-date-readout"><span id="tlDateLabel">2024-06-01</span><span class="demo-pill">ДЕМО</span></div>
-        <button id="tlCompareBtn" class="btn" style="height:26px;font-size:11px;">Порівняти</button>
-      </div>
-      <input id="tlSlider" type="range" min="0" max="3" value="3" step="1" />
+      <div class="legend-title">Легенда шарів</div>
+      <div class="legend-item"><span class="swatch" style="background:#1f2421;"></span>ТОТ (тривала окупація / Крим, ОРДЛО)</div>
+      <div class="legend-item"><span class="swatch" style="background:#7c2d25;"></span>ТОТ (основна зона окупації)</div>
+      <div class="legend-item"><span class="swatch" style="background:#2e7d46;"></span>Деокуповані території</div>
+      <div class="legend-item"><span class="swatch" style="background:#2563eb;"></span>Зони контратак / просування</div>
+      <div class="legend-item"><span class="swatch" style="background:#94a3b8;"></span>Сіра зона / уточнення</div>
+      <div class="legend-item"><span class="swatch" style="background:#b45309;"></span>Прикордонні осередки / рейди</div>
+      <div class="legend-item"><span class="swatch" style="background:#ef4444;"></span>Лінія бойового зіткнення</div>
     </div>
   </main>
 
   <footer class="bottombar">
-    <div class="bottom-group">
-      <span><span class="status-dot"></span>ГОТОВО</span>
-      <span id="cursorCoords">48.3794° Пн, 31.1656° Сх</span>
-      <span id="scaleReadout">1:2,500,000</span>
-    </div>
-    <div class="bottom-group">
-      <span id="activeLayersCount">ШАРИ: 0/0</span>
-    </div>
+    <span id="cursorPos">48.3794° Пн, 31.1656° Сх</span>
+    <span id="statsLabel">Об'єктів у шарах: 0</span>
   </footer>
 
-  <div id="toastContainer" class="toast-container"></div>
-
-  <div id="modalBackdrop" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-header"><span id="modalTitle">Проєкти</span><button id="modalClose" class="btn btn-icon" style="height:24px;width:24px;"><i data-lucide="x" size="13"></i></button></div>
-      <div id="modalBody" class="modal-body"></div>
-      <div id="modalFooter" class="modal-footer"></div>
-    </div>
-  </div>
+  <div class="toast-wrap" id="toastWrap"></div>
 
   <script>
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'ukr_geoint_google_v1';
+      const STORAGE_KEY = 'ukr_geoint_tot_layers_v1';
 
-      const HISTORICAL_SNAPSHOTS = [
-        { date: '2022-05-01', line: [[47.10, 37.55], [47.85, 37.95], [48.88, 38.05], [49.85, 37.65], [50.35, 36.45]] },
-        { date: '2023-03-01', line: [[47.05, 37.10], [47.72, 36.65], [48.28, 37.75], [48.95, 38.12], [49.95, 37.90]] },
-        { date: '2024-01-15', line: [[47.02, 36.95], [47.55, 35.95], [48.18, 37.35], [48.88, 38.00], [50.02, 38.10]] },
-        { date: '2024-06-01', line: [[47.00, 36.85], [47.48, 35.75], [48.12, 37.18], [48.85, 37.92], [50.08, 38.22]] }
+      // Структура шарів, як на референсних скріншотах (зверху вниз за пріоритетом)
+      const LAYER_DEFS = [
+        { id: 'tot_long',     name: 'ТОТ — тривала окупація (Крим, ОРДЛО)', color: '#1f2421', fillOpacity: 0.62, weight: 1.6, dashArray: null,     zIndex: 410 },
+        { id: 'tot_main',     name: 'ТОТ — основна зона окупації',        color: '#7c2d25', fillOpacity: 0.52, weight: 1.5, dashArray: null,     zIndex: 420 },
+        { id: 'liberated',    name: 'Деокуповані території',               color: '#2e7d46', fillOpacity: 0.45, weight: 1.5, dashArray: null,     zIndex: 430 },
+        { id: 'counter',      name: 'Зони просування / контратак',         color: '#2563eb', fillOpacity: 0.44, weight: 1.6, dashArray: null,     zIndex: 440 },
+        { id: 'grayzone',     name: 'Сіра зона / уточнення ЛБЗ',           color: '#94a3b8', fillOpacity: 0.36, weight: 1.8, dashArray: '4,3',    zIndex: 450 },
+        { id: 'border_raid',  name: 'Прикордонні осередки / рейди',        color: '#b45309', fillOpacity: 0.48, weight: 1.6, dashArray: null,     zIndex: 460 },
+        { id: 'frontline',    name: 'Лінія бойового зіткнення (ЛБЗ)',      color: '#ef4444', fillOpacity: 0.0,  weight: 2.8, dashArray: null,     zIndex: 470 }
       ];
 
-      const CITIES_UA = [
-        { name: 'Київ', lat: 50.4501, lng: 30.5234 },
-        { name: 'Харків', lat: 49.9935, lng: 36.2304 },
-        { name: 'Одеса', lat: 46.4825, lng: 30.7233 },
-        { name: 'Львів', lat: 49.8397, lng: 24.0297 },
-        { name: 'Дніпро', lat: 48.4647, lng: 35.0462 },
-        { name: 'Запоріжжя', lat: 47.8388, lng: 35.1396 },
-        { name: 'Хмельницький', lat: 49.4230, lng: 26.9871 },
-        { name: 'Вінниця', lat: 49.2331, lng: 28.4682 },
-        { name: 'Чернігів', lat: 51.4982, lng: 31.2893 },
-        { name: 'Суми', lat: 50.9077, lng: 34.7981 },
-        { name: 'Полтава', lat: 49.5883, lng: 34.5514 },
-        { name: 'Миколаїв', lat: 46.9750, lng: 31.9946 },
-        { name: 'Херсон', lat: 46.6354, lng: 32.6169 },
-        { name: 'Донецьк', lat: 48.0159, lng: 37.8028 },
-        { name: 'Луганськ', lat: 48.5740, lng: 39.3078 },
-        { name: 'Сімферополь', lat: 44.9521, lng: 34.1024 }
-      ];
+      const PRESET_VIEWS = {
+        'харків': [49.99, 36.23, 8],
+        'покровськ': [48.28, 37.18, 10],
+        'суми': [50.91, 34.80, 9],
+        'запоріжжя': [47.84, 35.14, 9],
+        'херсон': [46.64, 32.62, 9],
+        'крим': [45.25, 34.20, 8]
+      };
 
       const state = {
-        tool: 'select',
-        selectedId: null,
-        timelineIndex: 3,
-        compare: false,
-        layers: [
-          { id: 'frontline', name: 'Лінія фронту (Демо)', visible: true, opacity: 0.92, color: '#fb7185' },
-          { id: 'user', name: 'Користувацькі об\'єкти', visible: true, opacity: 0.92, color: '#2dd4bf' }
-        ],
-        objects: []
+        tool: 'view',
+        layers: LAYER_DEFS.map((d) => ({ ...d, visible: true })),
+        features: {
+          tot_long: [], tot_main: [], liberated: [], counter: [], grayzone: [], border_raid: [], frontline: []
+        }
       };
 
-      const map = L.map('map', { center: [48.3794, 31.1656], zoom: 6, preferCanvas: true });
+      const map = L.map('map', { center: [48.6, 35.2], zoom: 6, preferCanvas: true });
 
-      const googleTile = (lyrs) => L.tileLayer(`https://mt1.google.com/vt/lyrs=${lyrs}&hl=uk&x={x}&y={y}&z={z}`, {
-        maxZoom: 20,
-        attribution: 'Google Maps'
+      const googleHybrid = L.tileLayer('https://mt1.google.com/vt/lyrs=y&hl=uk&x={x}&y={y}&z={z}', {
+        maxZoom: 20, attribution: 'Google Maps'
+      }).addTo(map);
+
+      const leafletLayers = {};
+      state.layers.forEach((l) => {
+        map.createPane(`pane_${l.id}`).style.zIndex = l.zIndex;
+        leafletLayers[l.id] = L.featureGroup().addTo(map);
       });
-
-      const fallbackSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-        maxZoom: 19,
-        attribution: 'Esri World Imagery'
-      });
-
-      const basemaps = {
-        google_hybrid: googleTile('y'),
-        google_roadmap: googleTile('m'),
-        google_satellite: googleTile('s'),
-        google_terrain: googleTile('p')
-      };
-
-      basemaps.google_hybrid.addTo(map);
-      basemaps.google_hybrid.on('tileerror', () => {
-        if (!map.hasLayer(fallbackSat)) fallbackSat.addTo(map);
-      });
-
-      const frontlineLayer = L.layerGroup().addTo(map);
-      const compareLayer = L.layerGroup().addTo(map);
-      const userLayer = L.layerGroup().addTo(map);
-      const measureLayer = L.layerGroup().addTo(map);
 
       function toast(msg) {
         const el = document.createElement('div');
         el.className = 'toast';
         el.textContent = msg;
-        document.getElementById('toastContainer').appendChild(el);
+        document.getElementById('toastWrap').appendChild(el);
         setTimeout(() => el.remove(), 2800);
       }
 
-      function renderAll() {
-        const lFront = state.layers.find((l) => l.id === 'frontline');
-        const lUser = state.layers.find((l) => l.id === 'user');
+      function renderMapFeatures() {
+        let total = 0;
+        state.layers.forEach((cfg) => {
+          const group = leafletLayers[cfg.id];
+          group.clearLayers();
+          if (!cfg.visible) {
+            if (map.hasLayer(group)) map.removeLayer(group);
+            return;
+          }
+          if (!map.hasLayer(group)) group.addTo(map);
 
-        frontlineLayer.clearLayers();
-        compareLayer.clearLayers();
-        const snap = HISTORICAL_SNAPSHOTS[state.timelineIndex];
-        document.getElementById('tlDateLabel').textContent = snap.date;
-        if (lFront.visible) {
-          frontlineLayer.addLayer(L.polyline(snap.line, { color: lFront.color, weight: 3.5, opacity: lFront.opacity }));
-        }
-        if (state.compare) {
-          compareLayer.addLayer(L.polyline(HISTORICAL_SNAPSHOTS[0].line, { color: '#38bdf8', weight: 2.5, dashArray: '6,6' }));
-        }
+          const items = state.features[cfg.id] || [];
+          total += items.length;
 
-        userLayer.clearLayers();
-        if (lUser.visible) {
-          state.objects.forEach((o) => {
+          items.forEach((item) => {
             let layer = null;
-            if (o.type === 'marker') layer = L.circleMarker(o.coords, { radius: 6.5, color: '#eef2f7', weight: 1.5, fillColor: o.color || lUser.color, fillOpacity: o.opacity ?? 0.92 });
-            else if (o.type === 'polyline') layer = L.polyline(o.coords, { color: o.color || lUser.color, weight: 3, opacity: o.opacity ?? 0.92 });
-            else if (o.type === 'polygon' || o.type === 'rectangle') layer = L.polygon(o.coords, { color: o.color || lUser.color, weight: 2.5, fillOpacity: 0.24 });
-            else if (o.type === 'circle') layer = L.circle(o.coords.center, { radius: o.coords.radius, color: o.color || lUser.color, weight: 2.5, fillOpacity: 0.2 });
+            const style = {
+              pane: `pane_${cfg.id}`,
+              color: cfg.color,
+              weight: cfg.weight,
+              opacity: 0.95,
+              dashArray: cfg.dashArray,
+              fillColor: cfg.color,
+              fillOpacity: cfg.fillOpacity
+            };
+            if (item.type === 'polygon') layer = L.polygon(item.coords, style);
+            else if (item.type === 'polyline') layer = L.polyline(item.coords, { ...style, fill: false });
+            else if (item.type === 'marker') layer = L.circleMarker(item.coords, { radius: 6, color: '#fff', weight: 1.5, fillColor: cfg.color, fillOpacity: 0.95 });
             if (!layer) return;
-            layer.bindPopup(`<b>${o.name}</b><br>${o.description || ''}`);
-            layer.on('click', (e) => { L.DomEvent.stopPropagation(e); state.selectedId = o.id; syncProps(); });
-            userLayer.addLayer(layer);
+            layer.bindPopup(`<b>${item.name || cfg.name}</b>`);
+            group.addLayer(layer);
           });
-        }
+        });
 
-        renderLayers();
-        const active = state.layers.filter((l) => l.visible).length;
-        document.getElementById('activeLayersCount').textContent = `ШАРИ: ${active}/${state.layers.length}`;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ layers: state.layers, objects: state.objects }));
+        document.getElementById('statsLabel').textContent = `Об'єктів у шарах: ${total}`;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ layers: state.layers, features: state.features }));
       }
 
-      function renderLayers() {
-        const box = document.getElementById('layersContainer');
-        box.innerHTML = '';
+      function renderLayersUI() {
+        const list = document.getElementById('layersList');
+        const select = document.getElementById('targetLayerSelect');
+        list.innerHTML = '';
+        select.innerHTML = '';
+
         state.layers.forEach((l) => {
-          const el = document.createElement('div');
-          el.className = 'layer-card';
-          el.innerHTML = `
+          const opt = document.createElement('option');
+          opt.value = l.id;
+          opt.textContent = l.name;
+          select.appendChild(opt);
+
+          const count = (state.features[l.id] || []).length;
+          const card = document.createElement('div');
+          card.className = 'layer-card';
+          card.innerHTML = `
             <div class="layer-top">
-              <label class="layer-name-wrap"><input type="checkbox" ${l.visible ? 'checked' : ''} data-id="${l.id}" /><span class="layer-name">${l.name}</span></label>
+              <label class="layer-left">
+                <input type="checkbox" ${l.visible ? 'checked' : ''} data-vis="${l.id}" />
+                <span class="swatch" style="background:${l.color};"></span>
+                <span class="layer-name">${l.name}</span>
+              </label>
+              <span style="font-family:var(--font-mono);font-size:10.5px;color:var(--text-muted);">${count}</span>
             </div>
             <div class="layer-controls">
-              <input type="range" min="0.1" max="1" step="0.05" value="${l.opacity}" data-op="${l.id}" />
+              <input type="range" min="0" max="0.9" step="0.05" value="${l.fillOpacity}" data-op="${l.id}" />
               <input type="color" value="${l.color}" data-col="${l.id}" />
+              <button class="btn btn-icon" style="width:24px;height:24px;" data-clear="${l.id}" title="Очистити шар"><i data-lucide="trash-2" size="12"></i></button>
             </div>`;
-          box.appendChild(el);
+          list.appendChild(card);
         });
-        box.querySelectorAll('[data-id]').forEach((i) => i.addEventListener('change', (e) => {
-          state.layers.find((x) => x.id === e.target.dataset.id).visible = e.target.checked; renderAll();
+
+        lucide.createIcons();
+
+        list.querySelectorAll('[data-vis]').forEach((el) => el.addEventListener('change', (e) => {
+          state.layers.find((x) => x.id === e.target.dataset.vis).visible = e.target.checked;
+          renderMapFeatures();
         }));
-        box.querySelectorAll('[data-op]').forEach((i) => i.addEventListener('input', (e) => {
-          state.layers.find((x) => x.id === e.target.dataset.op).opacity = parseFloat(e.target.value); renderAll();
+        list.querySelectorAll('[data-op]').forEach((el) => el.addEventListener('input', (e) => {
+          state.layers.find((x) => x.id === e.target.dataset.op).fillOpacity = parseFloat(e.target.value);
+          renderMapFeatures();
         }));
-        box.querySelectorAll('[data-col]').forEach((i) => i.addEventListener('input', (e) => {
-          state.layers.find((x) => x.id === e.target.dataset.col).color = e.target.value; renderAll();
+        list.querySelectorAll('[data-col]').forEach((el) => el.addEventListener('input', (e) => {
+          state.layers.find((x) => x.id === e.target.dataset.col).color = e.target.value;
+          renderMapFeatures(); renderLayersUI();
+        }));
+        list.querySelectorAll('[data-clear]').forEach((el) => el.addEventListener('click', () => {
+          state.features[el.dataset.clear] = [];
+          renderMapFeatures(); renderLayersUI(); toast('Шар очищено');
         }));
       }
 
-      function syncProps() {
-        const obj = state.objects.find((o) => o.id === state.selectedId);
-        document.getElementById('noSelectionMsg').style.display = obj ? 'none' : 'block';
-        document.getElementById('propsForm').style.display = obj ? 'flex' : 'none';
-        if (!obj) return;
-        document.getElementById('propName').value = obj.name;
-        document.getElementById('propSource').value = obj.source || '';
-        document.getElementById('propDesc').value = obj.description || '';
-        document.getElementById('propColor').value = obj.color || '#2dd4bf';
-        document.getElementById('propOpacity').value = obj.opacity ?? 0.92;
-      }
+      let draftPts = [];
+      const draftLayer = L.featureGroup().addTo(map);
 
-      document.getElementById('savePropsBtn').addEventListener('click', () => {
-        const obj = state.objects.find((o) => o.id === state.selectedId);
-        if (!obj) return;
-        obj.name = document.getElementById('propName').value;
-        obj.source = document.getElementById('propSource').value;
-        obj.description = document.getElementById('propDesc').value;
-        obj.color = document.getElementById('propColor').value;
-        obj.opacity = parseFloat(document.getElementById('propOpacity').value);
-        renderAll(); toast('Збережено');
-      });
-
-      document.querySelectorAll('.basemap-btn').forEach((b) => b.addEventListener('click', () => {
-        Object.values(basemaps).forEach((l) => { if (map.hasLayer(l)) map.removeLayer(l); });
-        if (map.hasLayer(fallbackSat)) map.removeLayer(fallbackSat);
-        const next = basemaps[b.dataset.basemap];
-        next.addTo(map);
-        next.on('tileerror', () => { if (!map.hasLayer(fallbackSat)) fallbackSat.addTo(map); });
-        document.querySelectorAll('.basemap-btn').forEach((x) => x.classList.toggle('active', x === b));
-      }));
-
-      let polyPts = [], rectStart = null, measPts = [];
       map.on('click', (e) => {
-        const { lat, lng } = e.latlng;
+        if (state.tool === 'view') return;
+        const target = document.getElementById('targetLayerSelect').value;
         if (state.tool === 'marker') {
-          state.objects.push({ id: 'o' + Date.now(), name: `Маркер ${state.objects.length + 1}`, type: 'marker', coords: [lat, lng], color: '#2dd4bf', opacity: 0.95 });
-          renderAll();
-        } else if (state.tool === 'polyline' || state.tool === 'polygon') {
-          polyPts.push([lat, lng]);
-          L.circleMarker([lat, lng], { radius: 4, color: '#38bdf8' }).addTo(measureLayer);
-        } else if (state.tool === 'rectangle') {
-          if (!rectStart) rectStart = [lat, lng];
-          else {
-            state.objects.push({ id: 'o' + Date.now(), name: `Прямокутник ${state.objects.length + 1}`, type: 'rectangle', coords: [[rectStart[0], rectStart[1]], [rectStart[0], lng], [lat, lng], [lat, rectStart[1]]], color: '#38bdf8', opacity: 0.9 });
-            rectStart = null; renderAll();
-          }
-        } else if (state.tool === 'circle') {
-          state.objects.push({ id: 'o' + Date.now(), name: `Зона ${state.objects.length + 1}`, type: 'circle', coords: { center: [lat, lng], radius: 20000 }, color: '#fbbf24', opacity: 0.9 });
-          renderAll();
-        } else if (state.tool === 'measure-dist' || state.tool === 'measure-area') {
-          measPts.push([lat, lng]);
-          document.getElementById('measureReadout').style.display = 'block';
-          if (state.tool === 'measure-dist' && measPts.length >= 2) {
-            const km = turf.length(turf.lineString(measPts.map(([a, b]) => [b, a])), { units: 'kilometers' });
-            document.getElementById('measureValue').textContent = `${km.toFixed(2)} км`;
-          } else if (state.tool === 'measure-area' && measPts.length >= 3) {
-            const ring = measPts.map(([a, b]) => [b, a]); ring.push(ring[0]);
-            document.getElementById('measureValue').textContent = `${(turf.area(turf.polygon([ring])) / 1e6).toFixed(2)} км²`;
-          }
+          state.features[target].push({ type: 'marker', coords: [e.latlng.lat, e.latlng.lng], name: 'Точка' });
+          renderMapFeatures(); renderLayersUI();
+          return;
         }
+        draftPts.push([e.latlng.lat, e.latlng.lng]);
+        draftLayer.clearLayers();
+        draftLayer.addLayer(L.polyline(draftPts, { color: '#f8fafc', dashArray: '4,4' }));
       });
 
       map.on('dblclick', () => {
-        if ((state.tool === 'polyline' || state.tool === 'polygon') && polyPts.length >= 2) {
-          state.objects.push({ id: 'o' + Date.now(), name: `${state.tool === 'polygon' ? 'Полігон' : 'Лінія'} ${state.objects.length + 1}`, type: state.tool, coords: [...polyPts], color: '#38bdf8', opacity: 0.9 });
-          polyPts = []; measureLayer.clearLayers(); renderAll();
-        }
+        if (draftPts.length < 2) return;
+        const target = document.getElementById('targetLayerSelect').value;
+        const type = state.tool === 'polygon' && draftPts.length >= 3 ? 'polygon' : 'polyline';
+        state.features[target].push({ type, coords: [...draftPts], name: type === 'polygon' ? 'Зона' : 'Лінія' });
+        draftPts = []; draftLayer.clearLayers();
+        renderMapFeatures(); renderLayersUI();
+        toast('Об\'єкт додано до шару');
       });
 
-      document.querySelectorAll('[data-tool]').forEach((b) => b.addEventListener('click', () => {
-        state.tool = b.dataset.tool; polyPts = []; rectStart = null; measPts = []; measureLayer.clearLayers();
-        document.querySelectorAll('[data-tool]').forEach((x) => x.classList.toggle('active', x === b));
+      document.querySelectorAll('[data-tool]').forEach((btn) => btn.addEventListener('click', () => {
+        state.tool = btn.dataset.tool; draftPts = []; draftLayer.clearLayers();
+        document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('active', b === btn));
       }));
 
-      document.getElementById('deleteSelectedBtn').addEventListener('click', () => {
-        if (!state.selectedId) return;
-        state.objects = state.objects.filter((o) => o.id !== state.selectedId);
-        state.selectedId = null; syncProps(); renderAll();
+      // Імпорт GeoJSON / KML з розподілом за назвою шару
+      document.getElementById('importAllBtn').addEventListener('click', () => document.getElementById('importFileInput').click());
+      document.getElementById('importFileInput').addEventListener('change', (e) => {
+        const f = e.target.files?.[0]; if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const text = String(reader.result || '');
+          const detectLayer = (name = '') => {
+            const s = name.toLowerCase();
+            if (s.includes('крим') || s.includes('ордло') || s.includes('тривал')) return 'tot_long';
+            if (s.includes('деокуп') || s.includes('зсу') || s.includes('зелен')) return 'liberated';
+            if (s.includes('контр') || s.includes('син') || s.includes('просув')) return 'counter';
+            if (s.includes('сір') || s.includes('gray')) return 'grayzone';
+            if (s.includes('прикордон') || s.includes('судж') || s.includes('рейд')) return 'border_raid';
+            if (s.includes('лбз') || s.includes('лінія') || s.includes('front')) return 'frontline';
+            return 'tot_main';
+          };
+
+          if (text.includes('<kml')) {
+            const xml = new DOMParser().parseFromString(text, 'text/xml');
+            [...xml.getElementsByTagName('Placemark')].forEach((pm) => {
+              const name = (pm.getElementsByTagName('name')[0]?.textContent || '').trim();
+              const bucket = detectLayer(name);
+              const parse = (s) => (s || '').trim().split(/\s+/).map((p) => p.split(',').map(Number)).filter(([x, y]) => isFinite(x) && isFinite(y)).map(([x, y]) => [y, x]);
+              const pg = pm.getElementsByTagName('Polygon')[0]?.getElementsByTagName('coordinates')[0]?.textContent;
+              const ln = pm.getElementsByTagName('LineString')[0]?.getElementsByTagName('coordinates')[0]?.textContent;
+              const pt = pm.getElementsByTagName('Point')[0]?.getElementsByTagName('coordinates')[0]?.textContent;
+              if (pg) state.features[bucket].push({ type: 'polygon', coords: parse(pg), name });
+              else if (ln) state.features[bucket].push({ type: 'polyline', coords: parse(ln), name });
+              else if (pt) state.features[bucket].push({ type: 'marker', coords: parse(pt)[0], name });
+            });
+          } else {
+            try {
+              const gj = JSON.parse(text);
+              if (gj.features) {
+                gj.features.forEach((feat) => {
+                  const name = feat.properties?.name || feat.properties?.layer || '';
+                  const bucket = detectLayer(name);
+                  const g = feat.geometry;
+                  if (!g) return;
+                  if (g.type === 'Polygon') state.features[bucket].push({ type: 'polygon', coords: g.coordinates[0].map(([x, y]) => [y, x]), name });
+                  if (g.type === 'MultiPolygon') g.coordinates.forEach((poly) => state.features[bucket].push({ type: 'polygon', coords: poly[0].map(([x, y]) => [y, x]), name }));
+                  if (g.type === 'LineString') state.features[bucket].push({ type: 'polyline', coords: g.coordinates.map(([x, y]) => [y, x]), name });
+                  if (g.type === 'Point') state.features[bucket].push({ type: 'marker', coords: [g.coordinates[1], g.coordinates[0]], name });
+                });
+              }
+            } catch { toast('Некоректний файл'); }
+          }
+          renderMapFeatures(); renderLayersUI(); toast('Шари імпортовано');
+        };
+        reader.readAsText(f);
       });
 
-      document.getElementById('toggleGridBtn').addEventListener('click', (e) => {
-        e.currentTarget.classList.toggle('active'); document.getElementById('graticuleOverlay').classList.toggle('active');
+      document.getElementById('exportAllBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({ layers: state.layers, features: state.features }, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'ukr-geoint-tot-layers.json'; a.click();
       });
+
+      document.getElementById('searchInput').addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        const q = e.target.value.trim().toLowerCase();
+        const key = Object.keys(PRESET_VIEWS).find((k) => k.includes(q));
+        if (key) map.setView(PRESET_VIEWS[key].slice(0, 2), PRESET_VIEWS[key][2]);
+      });
+
       document.getElementById('toggleLeftBtn').addEventListener('click', () => {
         const c = document.getElementById('leftPanel').classList.toggle('collapsed');
         document.body.classList.toggle('left-collapsed', c);
@@ -616,90 +443,20 @@
       document.getElementById('closeLeftBtn').addEventListener('click', () => document.getElementById('toggleLeftBtn').click());
       document.getElementById('toggleRightBtn').addEventListener('click', () => document.getElementById('rightPanel').classList.toggle('collapsed'));
       document.getElementById('closeRightBtn').addEventListener('click', () => document.getElementById('toggleRightBtn').click());
-      document.getElementById('legendToggle').addEventListener('click', () => document.getElementById('legendBody').classList.toggle('collapsed'));
-      document.getElementById('fullscreenBtn').addEventListener('click', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
-
-      document.querySelectorAll('.tab-btn').forEach((b) => b.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach((x) => x.classList.toggle('active', x === b));
-        document.getElementById('tabLayers').style.display = b.dataset.tab === 'layers' ? 'flex' : 'none';
-        document.getElementById('tabProps').style.display = b.dataset.tab === 'props' ? 'flex' : 'none';
-        document.getElementById('tabExport').style.display = b.dataset.tab === 'export' ? 'flex' : 'none';
-      }));
-
-      document.getElementById('tlSlider').addEventListener('input', (e) => { state.timelineIndex = +e.target.value; renderAll(); });
-      document.getElementById('tlPrevBtn').addEventListener('click', () => { state.timelineIndex = Math.max(0, state.timelineIndex - 1); document.getElementById('tlSlider').value = state.timelineIndex; renderAll(); });
-      document.getElementById('tlNextBtn').addEventListener('click', () => { state.timelineIndex = Math.min(3, state.timelineIndex + 1); document.getElementById('tlSlider').value = state.timelineIndex; renderAll(); });
-      document.getElementById('tlCompareBtn').addEventListener('click', (e) => { state.compare = !state.compare; e.currentTarget.classList.toggle('active', state.compare); renderAll(); });
-
-      document.getElementById('importLayerBtn').addEventListener('click', () => document.getElementById('importLayerFile').click());
-      document.getElementById('importLayerFile').addEventListener('change', (e) => {
-        const f = e.target.files?.[0]; if (!f) return;
-        const r = new FileReader();
-        r.onload = () => {
-          const txt = String(r.result || '');
-          if (txt.includes('<kml')) {
-            const xml = new DOMParser().parseFromString(txt, 'text/xml');
-            [...xml.getElementsByTagName('Placemark')].forEach((pm, i) => {
-              const name = pm.getElementsByTagName('name')[0]?.textContent?.trim() || `KML ${i + 1}`;
-              const pt = pm.getElementsByTagName('Point')[0]?.getElementsByTagName('coordinates')[0]?.textContent;
-              const ln = pm.getElementsByTagName('LineString')[0]?.getElementsByTagName('coordinates')[0]?.textContent;
-              const parse = (s) => s.trim().split(/\s+/).map((p) => p.split(',').map(Number)).filter(([x, y]) => isFinite(x) && isFinite(y)).map(([x, y]) => [y, x]);
-              if (pt) state.objects.push({ id: 'k' + Date.now() + i, name, type: 'marker', coords: parse(pt)[0], color: '#fbbf24', opacity: 1 });
-              else if (ln) state.objects.push({ id: 'k' + Date.now() + i, name, type: 'polyline', coords: parse(ln), color: '#fb7185', opacity: 0.92 });
-            });
-            renderAll(); toast('KML імпортовано');
-          }
-        };
-        r.readAsText(f);
-      });
-
-      const download = (name, data, mime) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: mime })); a.download = name; a.click(); };
-      document.getElementById('exportJsonBtn').addEventListener('click', () => download('ukr-geoint.json', JSON.stringify({ layers: state.layers, objects: state.objects }, null, 2), 'application/json'));
-      document.getElementById('exportGeoJsonBtn').addEventListener('click', () => {
-        const features = state.objects.map((o) => ({
-          type: 'Feature',
-          properties: { name: o.name, description: o.description || '' },
-          geometry: o.type === 'marker' ? { type: 'Point', coordinates: [o.coords[1], o.coords[0]] } : { type: 'LineString', coordinates: o.coords.map(([a, b]) => [b, a]) }
-        }));
-        download('ukr-geoint.geojson', JSON.stringify({ type: 'FeatureCollection', features }, null, 2), 'application/geo+json');
-      });
-
-      const searchInput = document.getElementById('searchInput');
-      const searchDropdown = document.getElementById('searchDropdown');
-      searchInput.addEventListener('input', () => {
-        const q = searchInput.value.trim().toLowerCase();
-        const hits = CITIES_UA.filter((c) => !q || c.name.toLowerCase().includes(q));
-        searchDropdown.innerHTML = hits.slice(0, 6).map((c) => `<div class="search-item" data-lat="${c.lat}" data-lng="${c.lng}"><span>${c.name}</span><span style="color:var(--text-muted);font-family:var(--font-mono)">${c.lat.toFixed(2)}, ${c.lng.toFixed(2)}</span></div>`).join('');
-        searchDropdown.classList.add('open');
-        searchDropdown.querySelectorAll('.search-item').forEach((el) => el.addEventListener('click', () => { map.setView([+el.dataset.lat, +el.dataset.lng], 9); searchDropdown.classList.remove('open'); }));
-      });
-      document.getElementById('clearSearchBtn').addEventListener('click', () => { searchInput.value = ''; searchDropdown.classList.remove('open'); });
-
-      document.getElementById('projectsBtn').addEventListener('click', () => {
-        document.getElementById('modalBody').innerHTML = `<div class="kv-box"><div class="kv-label">Збережено об'єктів</div><div class="kv-val">${state.objects.length}</div></div>`;
-        document.getElementById('modalFooter').innerHTML = `<button class="btn danger" id="resetBtn">Скинути</button><button class="btn active" id="okBtn">OK</button>`;
-        document.getElementById('modalBackdrop').classList.add('open');
-        document.getElementById('resetBtn').onclick = () => { localStorage.removeItem(STORAGE_KEY); state.objects = []; renderAll(); document.getElementById('modalBackdrop').classList.remove('open'); };
-        document.getElementById('okBtn').onclick = () => document.getElementById('modalBackdrop').classList.remove('open');
-      });
-      document.getElementById('modalClose').addEventListener('click', () => document.getElementById('modalBackdrop').classList.remove('open'));
 
       map.on('mousemove', (e) => {
-        document.getElementById('cursorCoords').textContent = `${e.latlng.lat.toFixed(4)}° Пн, ${e.latlng.lng.toFixed(4)}° Сх`;
-      });
-      map.on('zoomend', () => {
-        const s = Math.round(591657550 / Math.pow(2, map.getZoom()));
-        document.getElementById('scaleReadout').textContent = `1:${s.toLocaleString()}`;
+        document.getElementById('cursorPos').textContent = `${e.latlng.lat.toFixed(4)}° Пн, ${e.latlng.lng.toFixed(4)}° Сх`;
       });
 
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-        if (Array.isArray(saved.layers)) state.layers = saved.layers;
-        if (Array.isArray(saved.objects)) state.objects = saved.objects;
+        if (Array.isArray(saved.layers) && saved.layers.length === LAYER_DEFS.length) state.layers = saved.layers;
+        if (saved.features) state.features = { ...state.features, ...saved.features };
       } catch (_) {}
 
       lucide.createIcons();
-      renderAll();
+      renderLayersUI();
+      renderMapFeatures();
     })();
   </script>
 </body>
