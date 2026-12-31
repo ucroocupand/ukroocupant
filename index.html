@@ -28,6 +28,8 @@
   <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
   <!-- Leaflet MarkerCluster JS -->
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <!-- Leaflet KML (with fallback parser below) -->
+  <script src="https://unpkg.com/leaflet-kml@1.0.1/L.KML.js"></script>
 
   <style>
     :root {
@@ -59,837 +61,220 @@
       --transition: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
     html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: var(--bg-void);
-      color: var(--text-primary);
-      font-family: var(--font-sans);
-      font-size: 13px;
-      line-height: 1.45;
-      user-select: none;
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg-void); color: var(--text-primary);
+      font-family: var(--font-sans); font-size: 13px; line-height: 1.45; user-select: none;
     }
 
-    /* Scrollbars */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.45); }
 
-    /* Top Navigation Bar */
     .topbar {
-      position: fixed;
-      top: 0; left: 0; right: 0;
-      height: var(--topbar-h);
-      z-index: 1000;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 0 12px;
-      background: var(--bg-panel);
-      backdrop-filter: var(--glass-blur);
-      border-bottom: 1px solid var(--border-subtle);
+      position: fixed; top: 0; left: 0; right: 0; height: var(--topbar-h); z-index: 1000;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px;
+      background: var(--bg-panel); backdrop-filter: var(--glass-blur); border-bottom: 1px solid var(--border-subtle);
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      flex-shrink: 0;
-    }
-
+    .brand { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
     .brand-badge {
-      width: 30px; height: 30px;
-      border-radius: 8px;
+      width: 30px; height: 30px; border-radius: 8px;
       background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(16, 185, 129, 0.14));
-      border: 1px solid var(--border-strong);
-      display: grid;
-      place-items: center;
-      color: var(--accent-cyan);
-      box-shadow: 0 0 16px rgba(56, 189, 248, 0.18);
+      border: 1px solid var(--border-strong); display: grid; place-items: center; color: var(--accent-cyan);
     }
-
-    .brand-title {
-      font-weight: 700;
-      font-size: 13px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
+    .brand-title { font-weight: 700; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
     .brand-tag {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: rgba(245, 158, 11, 0.16);
-      color: var(--accent-amber);
-      border: 1px solid rgba(245, 158, 11, 0.35);
+      font-family: var(--font-mono); font-size: 10px; padding: 1px 6px; border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16); color: var(--accent-amber); border: 1px solid rgba(245, 158, 11, 0.35);
     }
 
-    .search-wrap {
-      position: relative;
-      flex: 1;
-      max-width: 440px;
-      min-width: 140px;
-    }
-
+    .search-wrap { position: relative; flex: 1; max-width: 440px; min-width: 140px; }
     .search-input-box {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      height: 32px;
-      padding: 0 10px;
-      border-radius: var(--radius-sm);
-      background: rgba(7, 10, 15, 0.72);
-      border: 1px solid var(--border-subtle);
-      transition: border-color var(--transition), box-shadow var(--transition);
+      display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; border-radius: var(--radius-sm);
+      background: rgba(7, 10, 15, 0.72); border: 1px solid var(--border-subtle);
     }
-
-    .search-input-box:focus-within {
-      border-color: var(--accent-cyan);
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.15);
-    }
-
-    .search-input-box input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      outline: none;
-      color: var(--text-primary);
-      font-size: 12.5px;
-      font-family: var(--font-sans);
-    }
-
+    .search-input-box:focus-within { border-color: var(--accent-cyan); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.15); }
+    .search-input-box input { flex: 1; background: transparent; border: none; outline: none; color: var(--text-primary); font-size: 12.5px; }
     .search-input-box input::placeholder { color: var(--text-muted); }
 
     .search-dropdown {
-      position: absolute;
-      top: calc(100% + 6px);
-      left: 0; right: 0;
-      max-height: 340px;
-      overflow-y: auto;
-      background: var(--bg-panel-solid);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-md);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
-      display: none;
-      z-index: 2000;
+      position: absolute; top: calc(100% + 6px); left: 0; right: 0; max-height: 340px; overflow-y: auto;
+      background: var(--bg-panel-solid); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65); display: none; z-index: 2000;
     }
-
     .search-dropdown.open { display: block; }
-
     .search-section-label {
-      padding: 6px 10px;
-      font-size: 10px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      background: rgba(15, 23, 42, 0.75);
-      border-bottom: 1px solid var(--border-subtle);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      padding: 6px 10px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--text-muted); background: rgba(15, 23, 42, 0.75); border-bottom: 1px solid var(--border-subtle);
     }
-
     .search-item {
-      padding: 8px 11px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      cursor: pointer;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.07);
-      transition: background var(--transition);
+      padding: 8px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      cursor: pointer; border-bottom: 1px solid rgba(148, 163, 184, 0.07);
     }
-
     .search-item:hover { background: var(--bg-hover); }
-
     .search-item-title { font-size: 12.5px; font-weight: 500; }
     .search-item-sub { font-size: 11px; color: var(--text-secondary); font-family: var(--font-mono); }
 
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
-    /* Buttons & Controls */
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      height: 31px;
-      padding: 0 10px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-subtle);
-      background: rgba(23, 32, 48, 0.75);
-      color: var(--text-primary);
-      font-size: 12px;
-      font-weight: 500;
-      font-family: var(--font-sans);
-      cursor: pointer;
-      transition: all var(--transition);
-      white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 31px; padding: 0 10px;
+      border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: rgba(23, 32, 48, 0.75);
+      color: var(--text-primary); font-size: 12px; font-weight: 500; cursor: pointer; transition: all var(--transition); white-space: nowrap;
     }
-
-    .btn:hover:not(:disabled) {
-      border-color: var(--border-strong);
-      background: var(--bg-hover);
-      color: #fff;
-    }
-
+    .btn:hover:not(:disabled) { border-color: var(--border-strong); background: var(--bg-hover); color: #fff; }
     .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn.active { background: rgba(56, 189, 248, 0.2); border-color: var(--accent-cyan); color: var(--accent-cyan); }
+    .btn.danger:hover:not(:disabled) { border-color: rgba(244, 63, 94, 0.6); background: rgba(244, 63, 94, 0.16); color: #fda4af; }
+    .btn-icon { width: 31px; padding: 0; }
 
-    .btn.active {
-      background: rgba(56, 189, 248, 0.2);
-      border-color: var(--accent-cyan);
-      color: var(--accent-cyan);
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
-    }
+    .workspace { position: fixed; top: var(--topbar-h); bottom: var(--bottombar-h); left: 0; right: 0; overflow: hidden; }
+    #map { position: absolute; inset: 0; z-index: 1; background: #070c14; }
 
-    .btn.danger:hover:not(:disabled) {
-      border-color: rgba(244, 63, 94, 0.6);
-      background: rgba(244, 63, 94, 0.16);
-      color: #fda4af;
-    }
-
-    .btn-icon {
-      width: 31px;
-      padding: 0;
-    }
-
-    /* Main Workspace */
-    .workspace {
-      position: fixed;
-      top: var(--topbar-h);
-      bottom: var(--bottombar-h);
-      left: 0; right: 0;
-      overflow: hidden;
-    }
-
-    #map {
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-      background: #070c14;
-    }
-
-    /* Coordinate Grid Overlay */
     .graticule-overlay {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      z-index: 410;
-      opacity: 0;
-      transition: opacity var(--transition);
+      position: absolute; inset: 0; pointer-events: none; z-index: 410; opacity: 0; transition: opacity var(--transition);
       background-image:
         linear-gradient(to right, rgba(56, 189, 248, 0.12) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(56, 189, 248, 0.12) 1px, transparent 1px);
       background-size: 90px 90px;
     }
-
     .graticule-overlay.active { opacity: 1; }
 
-    /* Side Panels */
     .panel {
-      position: absolute;
-      top: 10px;
-      bottom: 10px;
-      z-index: 700;
-      display: flex;
-      flex-direction: column;
-      background: var(--bg-panel);
-      backdrop-filter: var(--glass-blur);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
-      transition: transform var(--transition), opacity var(--transition);
-      overflow: hidden;
+      position: absolute; top: 10px; bottom: 10px; z-index: 700; display: flex; flex-direction: column;
+      background: var(--bg-panel); backdrop-filter: var(--glass-blur); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55); transition: transform var(--transition), opacity var(--transition); overflow: hidden;
     }
+    .panel-left { left: 10px; width: var(--left-w); }
+    .panel-left.collapsed { transform: translateX(calc(-100% - 18px)); opacity: 0; pointer-events: none; }
+    .panel-right { right: 10px; width: var(--right-w); }
+    .panel-right.collapsed { transform: translateX(calc(100% + 18px)); opacity: 0; pointer-events: none; }
 
-    .panel-left {
-      left: 10px;
-      width: var(--left-w);
-    }
+    .panel-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--border-subtle); background: rgba(15, 23, 42, 0.55); }
+    .panel-title { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent-cyan); display: flex; align-items: center; gap: 6px; }
+    .panel-body { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 12px; }
 
-    .panel-left.collapsed {
-      transform: translateX(calc(-100% - 18px));
-      opacity: 0;
-      pointer-events: none;
-    }
+    .section-block { display: flex; flex-direction: column; gap: 7px; }
+    .section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
 
-    .panel-right {
-      right: 10px;
-      width: var(--right-w);
-    }
-
-    .panel-right.collapsed {
-      transform: translateX(calc(100% + 18px));
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border-subtle);
-      background: rgba(15, 23, 42, 0.55);
-    }
-
-    .panel-title {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-      color: var(--accent-cyan);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .panel-body {
-      flex: 1;
-      overflow-y: auto;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .section-block {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-
-    .section-label {
-      font-size: 10px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    /* Tool Grid */
-    .tool-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-    }
-
+    .tool-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
     .tool-btn {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 7px 9px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-subtle);
-      background: rgba(15, 23, 42, 0.65);
-      color: var(--text-primary);
-      font-size: 11.5px;
-      cursor: pointer;
-      transition: all var(--transition);
-      text-align: left;
+      display: flex; align-items: center; gap: 7px; padding: 7px 9px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle); background: rgba(15, 23, 42, 0.65); color: var(--text-primary);
+      font-size: 11.5px; cursor: pointer; transition: all var(--transition); text-align: left;
     }
+    .tool-btn:hover { border-color: var(--border-strong); background: var(--bg-hover); }
+    .tool-btn.active { border-color: var(--accent-cyan); background: rgba(56, 189, 248, 0.18); color: var(--accent-cyan); }
 
-    .tool-btn:hover {
-      border-color: var(--border-strong);
-      background: var(--bg-hover);
-    }
-
-    .tool-btn.active {
-      border-color: var(--accent-cyan);
-      background: rgba(56, 189, 248, 0.18);
-      color: var(--accent-cyan);
-    }
-
-    /* Basemap Switcher */
-    .basemap-list {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 5px;
-    }
-
+    .basemap-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
     .basemap-btn {
-      padding: 6px 8px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-subtle);
-      background: rgba(15, 23, 42, 0.6);
-      color: var(--text-secondary);
-      font-size: 11px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all var(--transition);
-      text-align: center;
+      padding: 6px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.6); color: var(--text-secondary); font-size: 11px; font-weight: 500; cursor: pointer; text-align: center;
     }
-
     .basemap-btn:hover { color: var(--text-primary); border-color: var(--border-strong); }
-    .basemap-btn.active {
-      color: var(--accent-cyan);
-      border-color: var(--accent-cyan);
-      background: rgba(56, 189, 248, 0.16);
-    }
+    .basemap-btn.active { color: var(--accent-cyan); border-color: var(--accent-cyan); background: rgba(56, 189, 248, 0.16); }
 
-    /* Tabs in Right Panel */
-    .tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
-      padding: 8px 10px 0;
-    }
-
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px 10px 0; }
     .tab-btn {
-      padding: 6px 4px;
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-secondary);
-      background: transparent;
-      border: 1px solid transparent;
-      border-bottom: 2px solid transparent;
-      cursor: pointer;
-      transition: all var(--transition);
+      padding: 6px 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--text-secondary); background: transparent; border: 1px solid transparent; border-bottom: 2px solid transparent; cursor: pointer;
     }
+    .tab-btn.active { color: var(--accent-cyan); border-bottom-color: var(--accent-cyan); background: rgba(56, 189, 248, 0.08); border-radius: 6px 6px 0 0; }
 
-    .tab-btn.active {
-      color: var(--accent-cyan);
-      border-bottom-color: var(--accent-cyan);
-      background: rgba(56, 189, 248, 0.08);
-      border-radius: 6px 6px 0 0;
-    }
-
-    /* Layer Items */
     .layer-card {
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      background: rgba(15, 23, 42, 0.62);
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      transition: border-color var(--transition);
+      border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      background: rgba(15, 23, 42, 0.62); padding: 8px; display: flex; flex-direction: column; gap: 6px;
     }
+    .layer-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .layer-name-wrap { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
+    .layer-name { font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .layer-count { font-family: var(--font-mono); font-size: 10px; padding: 1px 5px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); color: var(--text-secondary); }
+    .layer-controls { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 6px; }
 
-    .layer-card:hover { border-color: rgba(148, 163, 184, 0.32); }
+    input[type="range"] { width: 100%; accent-color: var(--accent-cyan); cursor: pointer; height: 4px; }
+    input[type="color"] { width: 22px; height: 22px; border: none; background: transparent; cursor: pointer; }
 
-    .layer-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-
-    .layer-name-wrap {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      min-width: 0;
-      flex: 1;
-    }
-
-    .layer-name {
-      font-size: 12px;
-      font-weight: 500;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .layer-count {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      padding: 1px 5px;
-      border-radius: 999px;
-      background: rgba(148, 163, 184, 0.14);
-      color: var(--text-secondary);
-    }
-
-    .layer-controls {
-      display: grid;
-      grid-template-columns: 1fr auto auto;
-      align-items: center;
-      gap: 6px;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent-cyan);
-      cursor: pointer;
-      height: 4px;
-    }
-
-    input[type="color"] {
-      width: 22px;
-      height: 22px;
-      border: none;
-      background: transparent;
-      cursor: pointer;
-    }
-
-    /* Properties Form */
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .field label {
-      font-size: 10.5px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 10.5px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
     .field input, .field select, .field textarea {
-      width: 100%;
-      padding: 6px 8px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-subtle);
-      background: rgba(7, 10, 15, 0.78);
-      color: var(--text-primary);
-      font-size: 12px;
-      font-family: var(--font-sans);
-      outline: none;
+      width: 100%; padding: 6px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);
+      background: rgba(7, 10, 15, 0.78); color: var(--text-primary); font-size: 12px; outline: none;
     }
-
-    .field input:focus, .field select:focus, .field textarea:focus {
-      border-color: var(--accent-cyan);
-    }
-
     .field textarea { min-height: 64px; resize: vertical; }
 
-    .kv-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-    }
-
-    .kv-box {
-      padding: 6px 8px;
-      border-radius: var(--radius-sm);
-      background: rgba(7, 10, 15, 0.65);
-      border: 1px solid var(--border-subtle);
-    }
-
+    .kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .kv-box { padding: 6px 8px; border-radius: var(--radius-sm); background: rgba(7, 10, 15, 0.65); border: 1px solid var(--border-subtle); }
     .kv-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
     .kv-val { font-family: var(--font-mono); font-size: 11px; color: var(--accent-cyan); margin-top: 2px; word-break: break-all; }
 
-    /* Timeline Dock */
     .timeline-dock {
-      position: absolute;
-      bottom: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 650;
-      width: min(700px, calc(100% - 40px));
-      background: var(--bg-panel);
-      backdrop-filter: var(--glass-blur);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-md);
-      padding: 9px 14px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
+      position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 650;
+      width: min(700px, calc(100% - 40px)); background: var(--bg-panel); backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 9px 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6); display: flex; flex-direction: column; gap: 7px;
     }
+    .timeline-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .timeline-controls { display: flex; align-items: center; gap: 5px; }
+    .timeline-date-readout { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--accent-cyan); display: flex; align-items: center; gap: 7px; }
+    .demo-pill { font-size: 9.5px; padding: 1px 6px; border-radius: 999px; background: rgba(245, 158, 11, 0.18); color: var(--accent-amber); border: 1px solid rgba(245, 158, 11, 0.4); }
 
-    .timeline-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .timeline-controls {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .timeline-date-readout {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--accent-cyan);
-      display: flex;
-      align-items: center;
-      gap: 7px;
-    }
-
-    .demo-pill {
-      font-size: 9.5px;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: rgba(245, 158, 11, 0.18);
-      color: var(--accent-amber);
-      border: 1px solid rgba(245, 158, 11, 0.4);
-    }
-
-    /* Compact Legend */
     .legend-box {
-      position: absolute;
-      bottom: 14px;
-      left: calc(var(--left-w) + 22px);
-      z-index: 620;
-      width: 224px;
-      background: var(--bg-panel);
-      backdrop-filter: var(--glass-blur);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      overflow: hidden;
-      transition: left var(--transition);
+      position: absolute; bottom: 14px; left: calc(var(--left-w) + 22px); z-index: 620; width: 224px;
+      background: var(--bg-panel); backdrop-filter: var(--glass-blur); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); overflow: hidden; transition: left var(--transition);
     }
-
     body.left-collapsed .legend-box { left: 12px; }
-
-    .legend-header {
-      padding: 7px 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      cursor: pointer;
-      font-size: 10.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.07em;
-      color: var(--text-primary);
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .legend-body {
-      padding: 8px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      max-height: 210px;
-      overflow-y: auto;
-    }
-
+    .legend-header { padding: 7px 10px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-size: 10.5px; font-weight: 700; text-transform: uppercase; border-bottom: 1px solid var(--border-subtle); }
+    .legend-body { padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; max-height: 210px; overflow-y: auto; }
     .legend-body.collapsed { display: none; }
+    .legend-row { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-secondary); }
+    .legend-swatch { width: 14px; height: 10px; border-radius: 2px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.25); }
 
-    .legend-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 11px;
-      color: var(--text-secondary);
-    }
-
-    .legend-swatch {
-      width: 14px;
-      height: 10px;
-      border-radius: 2px;
-      flex-shrink: 0;
-      border: 1px solid rgba(255,255,255,0.25);
-    }
-
-    /* Floating Panel Toggles */
-    .floating-toggles {
-      position: absolute;
-      top: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 640;
-      display: flex;
-      gap: 6px;
-      pointer-events: none;
-    }
-
+    .floating-toggles { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 640; display: flex; gap: 6px; pointer-events: none; }
     .floating-toggles .btn { pointer-events: auto; }
 
-    /* Bottom Bar */
     .bottombar {
-      position: fixed;
-      bottom: 0; left: 0; right: 0;
-      height: var(--bottombar-h);
-      z-index: 1000;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 0 12px;
-      background: var(--bg-panel);
-      backdrop-filter: var(--glass-blur);
-      border-top: 1px solid var(--border-subtle);
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      color: var(--text-secondary);
-      overflow-x: auto;
+      position: fixed; bottom: 0; left: 0; right: 0; height: var(--bottombar-h); z-index: 1000;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 12px;
+      background: var(--bg-panel); backdrop-filter: var(--glass-blur); border-top: 1px solid var(--border-subtle);
+      font-family: var(--font-mono); font-size: 10.5px; color: var(--text-secondary); overflow-x: auto;
     }
+    .bottom-group { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-emerald); display: inline-block; margin-right: 4px; }
 
-    .bottom-group {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      white-space: nowrap;
-    }
-
-    .status-dot {
-      width: 7px; height: 7px;
-      border-radius: 50%;
-      background: var(--accent-emerald);
-      display: inline-block;
-      margin-right: 4px;
-    }
-
-    /* Context Menu */
     .context-menu {
-      position: fixed;
-      z-index: 3000;
-      min-width: 195px;
-      background: var(--bg-panel-solid);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-sm);
-      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.7);
-      padding: 4px;
-      display: none;
+      position: fixed; z-index: 3000; min-width: 195px; background: var(--bg-panel-solid);
+      border: 1px solid var(--border-strong); border-radius: var(--radius-sm); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.7); padding: 4px; display: none;
     }
-
     .context-menu.open { display: block; }
-
-    .context-item {
-      padding: 7px 10px;
-      border-radius: 4px;
-      font-size: 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-      color: var(--text-primary);
-    }
-
+    .context-item { padding: 7px 10px; border-radius: 4px; font-size: 12px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
     .context-item:hover { background: var(--bg-hover); color: var(--accent-cyan); }
 
-    /* Toast */
-    .toast-container {
-      position: fixed;
-      top: calc(var(--topbar-h) + 12px);
-      right: calc(var(--right-w) + 24px);
-      z-index: 4000;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      pointer-events: none;
-    }
+    .toast-container { position: fixed; top: calc(var(--topbar-h) + 12px); right: calc(var(--right-w) + 24px); z-index: 4000; display: flex; flex-direction: column; gap: 7px; pointer-events: none; }
+    .toast { padding: 9px 13px; border-radius: var(--radius-sm); background: var(--bg-panel-solid); border: 1px solid var(--border-strong); color: var(--text-primary); font-size: 12px; pointer-events: auto; }
 
-    .toast {
-      padding: 9px 13px;
-      border-radius: var(--radius-sm);
-      background: var(--bg-panel-solid);
-      border: 1px solid var(--border-strong);
-      color: var(--text-primary);
-      font-size: 12px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
-      pointer-events: auto;
-    }
-
-    /* Basemap fallback banner */
     .map-error-banner {
-      position: absolute;
-      top: 62px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 900;
-      background: rgba(127, 29, 29, 0.92);
-      border: 1px solid #f87171;
-      color: #fecaca;
-      padding: 8px 14px;
-      border-radius: var(--radius-sm);
-      font-size: 12px;
-      display: none;
-      align-items: center;
-      gap: 8px;
+      position: absolute; top: 62px; left: 50%; transform: translateX(-50%); z-index: 900;
+      background: rgba(127, 29, 29, 0.92); border: 1px solid #f87171; color: #fecaca;
+      padding: 8px 14px; border-radius: var(--radius-sm); font-size: 12px; display: none; align-items: center; gap: 8px;
     }
-
     .map-error-banner.visible { display: flex; }
 
-    /* Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 15, 0.72);
-      backdrop-filter: blur(4px);
-      z-index: 5000;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 15, 0.72); backdrop-filter: blur(4px); z-index: 5000; display: none; align-items: center; justify-content: center; padding: 16px; }
     .modal-backdrop.open { display: flex; }
+    .modal { width: min(520px, 100%); background: var(--bg-panel-solid); border: 1px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden; }
+    .modal-header { padding: 12px 14px; border-bottom: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+    .modal-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; max-height: 70vh; overflow-y: auto; }
+    .modal-footer { padding: 10px 14px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: flex-end; gap: 8px; }
 
-    .modal {
-      width: min(520px, 100%);
-      background: var(--bg-panel-solid);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-md);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
-      overflow: hidden;
-    }
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: rgba(13, 18, 28, 0.95) !important; color: var(--text-primary) !important; border: 1px solid var(--border-strong); border-radius: 8px !important; }
 
-    .modal-header {
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--border-subtle);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-weight: 600;
-    }
-
-    .modal-body {
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-height: 70vh;
-      overflow-y: auto;
-    }
-
-    .modal-footer {
-      padding: 10px 14px;
-      border-top: 1px solid var(--border-subtle);
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-    }
-
-    /* Leaflet dark popup polish */
-    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
-      background: rgba(13, 18, 28, 0.95) !important;
-      color: var(--text-primary) !important;
-      border: 1px solid var(--border-strong);
-      border-radius: 8px !important;
-    }
-
-    /* Responsive Mobile */
     @media (max-width: 900px) {
-      :root {
-        --left-w: min(86vw, 310px);
-        --right-w: min(90vw, 340px);
-      }
+      :root { --left-w: min(86vw, 310px); --right-w: min(90vw, 340px); }
       .brand-tag, .btn-label-hide { display: none; }
       .legend-box { display: none; }
       .timeline-dock { bottom: 68px; width: calc(100% - 20px); }
@@ -898,13 +283,12 @@
   </style>
 </head>
 <body>
-  <!-- Top Navigation Bar -->
   <header class="topbar">
     <div class="brand">
       <div class="brand-badge"><i data-lucide="radar" size="16"></i></div>
       <div class="brand-title">
         UKR-GEOINT
-        <span class="brand-tag">ПУБЛІЧНИЙ OSINT</span>
+        <span class="brand-tag">KML / OSINT</span>
       </div>
     </div>
 
@@ -920,38 +304,35 @@
     </div>
 
     <div class="top-actions">
+      <button id="reloadKmlBtn" class="btn" title="Перезавантажити KML шари"><i data-lucide="refresh-cw" size="14"></i><span class="btn-label-hide">KML</span></button>
       <button id="undoBtn" class="btn btn-icon" title="Скасувати (Ctrl+Z)" disabled><i data-lucide="undo-2" size="14"></i></button>
       <button id="redoBtn" class="btn btn-icon" title="Повторити (Ctrl+Y)" disabled><i data-lucide="redo-2" size="14"></i></button>
       <button id="projectsBtn" class="btn" title="Проєкти та сховище"><i data-lucide="folder-kanban" size="14"></i><span class="btn-label-hide">Проєкти</span></button>
-      <button id="apiConfigBtn" class="btn btn-icon" title="Налаштування API"><i data-lucide="key-round" size="14"></i></button>
+      <button id="apiConfigBtn" class="btn btn-icon" title="Налаштування API / CORS"><i data-lucide="key-round" size="14"></i></button>
       <button id="fullscreenBtn" class="btn btn-icon" title="Повний екран"><i data-lucide="maximize-2" size="14"></i></button>
     </div>
   </header>
 
-  <!-- Workspace -->
   <main class="workspace">
     <div id="map"></div>
     <div id="graticuleOverlay" class="graticule-overlay"></div>
 
     <div id="mapErrorBanner" class="map-error-banner">
       <i data-lucide="alert-triangle" size="15"></i>
-      <span id="mapErrorText">Провайдер карти недоступний. Перемкніть підкладку або перевірте з'єднання.</span>
+      <span id="mapErrorText">Провайдер карти або KML-мережеве посилання недоступні. Перевірте CORS / проксі або завантажте KML файл.</span>
     </div>
 
-    <!-- Floating Panel Toggles -->
     <div class="floating-toggles">
       <button id="toggleLeftBtn" class="btn active"><i data-lucide="wrench" size="13"></i>Інструменти</button>
       <button id="toggleRightBtn" class="btn active"><i data-lucide="layers" size="13"></i>Шари та інспектор</button>
     </div>
 
-    <!-- Left Panel: Tools & Basemaps -->
     <aside id="leftPanel" class="panel panel-left">
       <div class="panel-header">
         <span class="panel-title"><i data-lucide="crosshair" size="14"></i>Тактичне керування</span>
         <button id="closeLeftBtn" class="btn btn-icon" style="height:24px;width:24px;"><i data-lucide="chevron-left" size="14"></i></button>
       </div>
       <div class="panel-body">
-        <!-- Basemaps -->
         <div class="section-block">
           <div class="section-label">Режим карти</div>
           <div class="basemap-list" id="basemapList">
@@ -963,7 +344,6 @@
           </div>
         </div>
 
-        <!-- Drawing & Editing -->
         <div class="section-block">
           <div class="section-label">Редактор об'єктів</div>
           <div class="tool-grid">
@@ -978,7 +358,6 @@
           </div>
         </div>
 
-        <!-- Measurements -->
         <div class="section-block">
           <div class="section-label">Вимірювання (Turf.js)</div>
           <div class="tool-grid">
@@ -991,7 +370,6 @@
           </div>
         </div>
 
-        <!-- Map Overlays -->
         <div class="section-block">
           <div class="section-label">Накладання карти</div>
           <div class="tool-grid">
@@ -1000,7 +378,6 @@
           </div>
         </div>
 
-        <!-- Selection Actions -->
         <div class="section-block">
           <div class="section-label">Виділення та дії</div>
           <div class="tool-grid">
@@ -1011,7 +388,6 @@
       </div>
     </aside>
 
-    <!-- Right Panel: Layers, Properties, Export -->
     <aside id="rightPanel" class="panel panel-right">
       <div class="panel-header">
         <span class="panel-title"><i data-lucide="sliders" size="14"></i>Інспектор і шари</span>
@@ -1025,10 +401,14 @@
       </div>
 
       <div class="panel-body" id="tabLayers">
-        <div style="display:flex;gap:6px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button id="addCustomLayerBtn" class="btn" style="flex:1;"><i data-lucide="plus" size="13"></i>Новий шар</button>
-          <button id="importLayerBtn" class="btn" title="Імпортувати GeoJSON шар"><i data-lucide="upload" size="13"></i>Імпорт</button>
-          <input type="file" id="importLayerFile" accept=".geojson,.json" style="display:none;" />
+          <button id="importLayerBtn" class="btn" title="Імпортувати KML / GeoJSON"><i data-lucide="upload" size="13"></i>KML / JSON</button>
+          <input type="file" id="importLayerFile" accept=".kml,.kmz,.geojson,.json" style="display:none;" />
+        </div>
+        <div id="kmlStatusBox" class="kv-box">
+          <div class="kv-label">NetworkLink KML (Google My Maps)</div>
+          <div class="kv-val" id="kmlStatusText">Ініціалізація...</div>
         </div>
         <div id="layersContainer" style="display:flex;flex-direction:column;gap:7px;"></div>
       </div>
@@ -1038,10 +418,7 @@
           Виберіть об'єкт на карті (або двічі клацніть по ньому), щоб переглянути та змінити властивості.
         </div>
         <div id="propsForm" style="display:none;flex-direction:column;gap:9px;">
-          <div class="field">
-            <label>Назва</label>
-            <input id="propName" type="text" />
-          </div>
+          <div class="field"><label>Назва</label><input id="propName" type="text" /></div>
           <div class="field">
             <label>Категорія</label>
             <select id="propCategory">
@@ -1063,41 +440,17 @@
             </select>
           </div>
           <div class="kv-grid">
-            <div class="field">
-              <label>Колір</label>
-              <input id="propColor" type="color" style="width:100%;height:32px;" />
-            </div>
-            <div class="field">
-              <label>Прозорість</label>
-              <input id="propOpacity" type="range" min="0.1" max="1" step="0.05" />
-            </div>
+            <div class="field"><label>Колір</label><input id="propColor" type="color" style="width:100%;height:32px;" /></div>
+            <div class="field"><label>Прозорість</label><input id="propOpacity" type="range" min="0.1" max="1" step="0.05" /></div>
           </div>
-          <div class="field">
-            <label>Джерело інформації</label>
-            <input id="propSource" type="text" placeholder="Наприклад: Публічний OSINT / Звіт" />
-          </div>
-          <div class="field">
-            <label>Опис</label>
-            <textarea id="propDesc"></textarea>
-          </div>
-          <div class="field">
-            <label>Коментарі</label>
-            <textarea id="propComments" style="min-height:48px;"></textarea>
-          </div>
+          <div class="field"><label>Джерело інформації</label><input id="propSource" type="text" /></div>
+          <div class="field"><label>Опис</label><textarea id="propDesc"></textarea></div>
+          <div class="field"><label>Коментарі</label><textarea id="propComments" style="min-height:48px;"></textarea></div>
           <div class="kv-grid">
-            <div class="kv-box">
-              <div class="kv-label">Довжина / Периметр</div>
-              <div class="kv-val" id="propLength">—</div>
-            </div>
-            <div class="kv-box">
-              <div class="kv-label">Площа</div>
-              <div class="kv-val" id="propArea">—</div>
-            </div>
+            <div class="kv-box"><div class="kv-label">Довжина / Периметр</div><div class="kv-val" id="propLength">—</div></div>
+            <div class="kv-box"><div class="kv-label">Площа</div><div class="kv-val" id="propArea">—</div></div>
           </div>
-          <div class="kv-box">
-            <div class="kv-label">Координати / Метадані</div>
-            <div class="kv-val" id="propCoords">—</div>
-          </div>
+          <div class="kv-box"><div class="kv-label">Координати / Метадані</div><div class="kv-val" id="propCoords">—</div></div>
           <div style="display:flex;gap:6px;">
             <button id="savePropsBtn" class="btn active" style="flex:1;"><i data-lucide="check" size="13"></i>Застосувати</button>
             <button id="deletePropObjBtn" class="btn danger"><i data-lucide="trash-2" size="13"></i></button>
@@ -1117,23 +470,21 @@
       </div>
     </aside>
 
-    <!-- Compact Legend -->
     <div class="legend-box">
       <div class="legend-header" id="legendToggle">
         <span><i data-lucide="list" size="12" style="vertical-align:-2px;margin-right:5px;"></i>Легенда</span>
         <i data-lucide="chevron-down" size="13"></i>
       </div>
       <div class="legend-body" id="legendBody">
-        <div class="legend-row"><span class="legend-swatch" style="background:#f43f5e;"></span>Лінія фронту (Демо)</div>
+        <div class="legend-row"><span class="legend-swatch" style="background:#f43f5e;"></span>Лінія фронту (KML / Демо)</div>
         <div class="legend-row"><span class="legend-swatch" style="background:rgba(244,63,94,0.35);"></span>Територіальний контроль</div>
         <div class="legend-row"><span class="legend-swatch" style="background:#38bdf8;"></span>Населені пункти</div>
-        <div class="legend-row"><span class="legend-swatch" style="background:#a78bfa;"></span>Адмінмежі</div>
+        <div class="legend-row"><span class="legend-swatch" style="background:#a78bfa;"></span>Адмінмежі / KML шари</div>
         <div class="legend-row"><span class="legend-swatch" style="background:#f59e0b;"></span>Фортифікації (загальні)</div>
         <div class="legend-row"><span class="legend-swatch" style="background:#10b981;"></span>Маркери / Користувацькі</div>
       </div>
     </div>
 
-    <!-- Historical Timeline Dock -->
     <div class="timeline-dock">
       <div class="timeline-top">
         <div class="timeline-controls">
@@ -1159,7 +510,6 @@
     </div>
   </main>
 
-  <!-- Bottom Information Bar -->
   <footer class="bottombar">
     <div class="bottom-group">
       <span><span class="status-dot"></span><span id="statusText">ГОТОВО</span></span>
@@ -1169,21 +519,18 @@
     </div>
     <div class="bottom-group">
       <span id="activeLayersCount">ШАРИ: 0/0</span>
-      <span id="dataUpdatedReadout">ОНОВЛЕНО: 2026-12-31 (ДЕМО)</span>
+      <span id="dataUpdatedReadout">KML: ukrliberatioo 2026</span>
     </div>
   </footer>
 
-  <!-- Context Menu -->
   <div id="contextMenu" class="context-menu">
     <div class="context-item" id="ctxAddMarker"><i data-lucide="map-pin" size="13"></i>Поставити маркер тут</div>
     <div class="context-item" id="ctxCopyCoords"><i data-lucide="copy" size="13"></i>Копіювати координати</div>
     <div class="context-item" id="ctxCenter"><i data-lucide="crosshair" size="13"></i>Центрувати карту</div>
   </div>
 
-  <!-- Toast Container -->
   <div id="toastContainer" class="toast-container"></div>
 
-  <!-- Modal -->
   <div id="modalBackdrop" class="modal-backdrop">
     <div class="modal">
       <div class="modal-header">
@@ -1201,6 +548,9 @@
 
       const STORAGE_KEY = 'ukr_geoint_projects_v1';
       const API_KEY_STORAGE = 'ukr_geoint_api_cfg_v1';
+
+      // NetworkLink KML з вашого джерела[cite: 1]
+      const KML_NETWORK_LINK_URL = 'https://www.google.com/maps/d/u/0/kml?forcekml=1&mid=1XedIqBnroHHVEPa-kAKoWu02-QerG-s';
 
       const BASEMAP_LABELS = {
         satellite: 'СУПУТНИК',
@@ -1226,31 +576,13 @@
         Demonstration: 'Демонстраційні дані'
       };
 
-      // Історичні знімки (чітко позначені як ДЕМОНСТРАЦІЙНІ ДАНІ)
       const HISTORICAL_SNAPSHOTS = [
-        {
-          date: '2022-05-01',
-          label: 'Знімок Альфа (Демо)',
-          line: [[47.10, 37.55], [47.85, 37.95], [48.88, 38.05], [49.85, 37.65], [50.35, 36.45]]
-        },
-        {
-          date: '2023-03-01',
-          label: 'Знімок Браво (Демо)',
-          line: [[47.05, 37.10], [47.72, 36.65], [48.28, 37.75], [48.95, 38.12], [49.95, 37.90]]
-        },
-        {
-          date: '2024-01-15',
-          label: 'Знімок Чарлі (Демо)',
-          line: [[47.02, 36.95], [47.55, 35.95], [48.18, 37.35], [48.88, 38.00], [50.02, 38.10]]
-        },
-        {
-          date: '2024-06-01',
-          label: 'Знімок Дельта (Демо)',
-          line: [[47.00, 36.85], [47.48, 35.75], [48.12, 37.18], [48.85, 37.92], [50.08, 38.22]]
-        }
+        { date: '2022-05-01', label: 'Знімок Альфа (Демо)', line: [[47.10, 37.55], [47.85, 37.95], [48.88, 38.05], [49.85, 37.65], [50.35, 36.45]] },
+        { date: '2023-03-01', label: 'Знімок Браво (Демо)', line: [[47.05, 37.10], [47.72, 36.65], [48.28, 37.75], [48.95, 38.12], [49.95, 37.90]] },
+        { date: '2024-01-15', label: 'Знімок Чарлі (Демо)', line: [[47.02, 36.95], [47.55, 35.95], [48.18, 37.35], [48.88, 38.00], [50.02, 38.10]] },
+        { date: '2024-06-01', label: 'Знімок Дельта (Демо)', line: [[47.00, 36.85], [47.48, 35.75], [48.12, 37.18], [48.85, 37.92], [50.08, 38.22]] }
       ];
 
-      // Публічні довідкові населені пункти та області
       const REFERENCE_PLACES = [
         { name: 'Київ', type: 'Населені пункти', lat: 50.4501, lng: 30.5234, region: 'Київська область' },
         { name: 'Харків', type: 'Населені пункти', lat: 49.9935, lng: 36.2304, region: 'Харківська область' },
@@ -1264,6 +596,7 @@
       ];
 
       const DEFAULT_LAYERS = [
+        { id: 'kml_root', name: 'KML: Война в Украине 2026 (NetworkLink)', visible: true, opacity: 0.9, color: '#f43f5e', isKml: true },
         { id: 'frontline', name: 'Лінія фронту (Демо)', visible: true, opacity: 0.9, color: '#f43f5e' },
         { id: 'control', name: 'Територіальний контроль (Демо)', visible: true, opacity: 0.3, color: '#f43f5e' },
         { id: 'settlements', name: 'Населені пункти', visible: true, opacity: 0.95, color: '#38bdf8' },
@@ -1290,14 +623,14 @@
         compareActive: false,
         clustering: true,
         gridEnabled: false,
-        projectName: 'Базовий OSINT проєкт',
+        projectName: 'Война в Украине 2026 (KML)',
         searchHistory: [],
         contextLatLng: null,
         measurePoints: [],
-        measureMode: null
+        kmlLoadedCount: 0,
+        kmlProxyUrl: ''
       };
 
-      // Ініціалізація Leaflet
       const map = L.map('map', {
         center: [48.3794, 31.1656],
         zoom: 6,
@@ -1306,35 +639,16 @@
       });
 
       const basemaps = {
-        satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-          attribution: 'Esri World Imagery',
-          maxZoom: 19
-        }),
-        dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-          attribution: 'CARTO Dark',
-          maxZoom: 19
-        }),
-        topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-          attribution: 'OpenTopoMap',
-          maxZoom: 17
-        }),
-        standard: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: 'OpenStreetMap',
-          maxZoom: 19
-        }),
-        minimal: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png', {
-          attribution: 'CARTO Minimal',
-          maxZoom: 19
-        })
+        satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Esri World Imagery', maxZoom: 19 }),
+        dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: 'CARTO Dark', maxZoom: 19 }),
+        topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { attribution: 'OpenTopoMap', maxZoom: 17 }),
+        standard: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: 'OpenStreetMap', maxZoom: 19 }),
+        minimal: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png', { attribution: 'CARTO Minimal', maxZoom: 19 })
       };
 
       Object.values(basemaps).forEach((layer) => {
-        layer.on('tileerror', () => {
-          document.getElementById('mapErrorBanner').classList.add('visible');
-        });
-        layer.on('tileload', () => {
-          document.getElementById('mapErrorBanner').classList.remove('visible');
-        });
+        layer.on('tileerror', () => document.getElementById('mapErrorBanner').classList.add('visible'));
+        layer.on('tileload', () => document.getElementById('mapErrorBanner').classList.remove('visible'));
       });
 
       // Супутникова карта за замовчуванням
@@ -1363,7 +677,7 @@
         el.className = 'toast';
         el.textContent = msg;
         c.appendChild(el);
-        setTimeout(() => el.remove(), 3200);
+        setTimeout(() => el.remove(), 3500);
       }
 
       function pushHistory() {
@@ -1376,6 +690,157 @@
       function syncUndoRedoButtons() {
         document.getElementById('undoBtn').disabled = state.history.length === 0;
         document.getElementById('redoBtn').disabled = state.redoStack.length === 0;
+      }
+
+      // Парсинг KML-документа з розбиттям <Folder> на окремі шари
+      function parseKmlIntoLayers(kmlText, sourceLabel = 'Google My Maps KML') {
+        const parser = new DOMParser();
+        const xml = parser.parseFromString(kmlText, 'text/xml');
+        if (xml.querySelector('parsererror')) throw new Error('XML parse error');
+
+        const folders = [...xml.getElementsByTagName('Folder')];
+        const groupsToParse = folders.length ? folders : [xml.getElementsByTagName('Document')[0] || xml];
+        const importedObjects = [];
+        const createdLayerIds = [];
+
+        groupsToParse.forEach((folder, fIdx) => {
+          const nameEl = folder.getElementsByTagName('name')[0];
+          const folderName = (nameEl?.textContent || `KML Шар ${fIdx + 1}`).trim();
+          const layerId = 'kml_' + folderName.toLowerCase().replace(/[^a-z0-9а-яіїєґ]+/gi, '_').slice(0, 32) + '_' + fIdx;
+
+          if (!state.layers.some((l) => l.id === layerId)) {
+            state.layers.unshift({
+              id: layerId,
+              name: `KML: ${folderName}`,
+              visible: true,
+              opacity: 0.9,
+              color: fIdx % 2 === 0 ? '#f43f5e' : '#38bdf8',
+              isKml: true
+            });
+          }
+          createdLayerIds.push(layerId);
+
+          const placemarks = [...folder.getElementsByTagName('Placemark')];
+          placemarks.forEach((pm, pIdx) => {
+            const pmName = (pm.getElementsByTagName('name')[0]?.textContent || `Об'єкт ${pIdx + 1}`).trim();
+            const pmDesc = (pm.getElementsByTagName('description')[0]?.textContent || '').replace(/<[^>]+>/g, ' ').trim();
+
+            const pointEl = pm.getElementsByTagName('Point')[0];
+            const lineEl = pm.getElementsByTagName('LineString')[0];
+            const polyEl = pm.getElementsByTagName('Polygon')[0];
+
+            const parseCoords = (txt) => (txt || '')
+              .trim()
+              .split(/\s+/)
+              .map((pair) => pair.split(',').map(Number))
+              .filter(([lng, lat]) => Number.isFinite(lat) && Number.isFinite(lng))
+              .map(([lng, lat]) => [lat, lng]);
+
+            if (pointEl) {
+              const coords = parseCoords(pointEl.getElementsByTagName('coordinates')[0]?.textContent);
+              if (coords[0]) {
+                importedObjects.push({
+                  id: `kml-${layerId}-${pIdx}-${Date.now()}`,
+                  name: pmName,
+                  layerId,
+                  category: 'reports',
+                  reliability: 'Unverified',
+                  type: 'marker',
+                  coords: coords[0],
+                  color: '#10b981',
+                  opacity: 1,
+                  source: sourceLabel,
+                  description: pmDesc,
+                  comments: '',
+                  createdAt: '2026-12-31',
+                  updatedAt: '2026-12-31'
+                });
+              }
+            } else if (lineEl) {
+              const coords = parseCoords(lineEl.getElementsByTagName('coordinates')[0]?.textContent);
+              if (coords.length >= 2) {
+                importedObjects.push({
+                  id: `kml-${layerId}-${pIdx}-${Date.now()}`,
+                  name: pmName,
+                  layerId,
+                  category: 'territorial',
+                  reliability: 'Unverified',
+                  type: 'polyline',
+                  coords,
+                  color: '#f43f5e',
+                  opacity: 0.9,
+                  source: sourceLabel,
+                  description: pmDesc,
+                  comments: '',
+                  createdAt: '2026-12-31',
+                  updatedAt: '2026-12-31'
+                });
+              }
+            } else if (polyEl) {
+              const ringCoordEl = polyEl.getElementsByTagName('coordinates')[0];
+              const coords = parseCoords(ringCoordEl?.textContent);
+              if (coords.length >= 3) {
+                importedObjects.push({
+                  id: `kml-${layerId}-${pIdx}-${Date.now()}`,
+                  name: pmName,
+                  layerId,
+                  category: 'territorial',
+                  reliability: 'Unverified',
+                  type: 'polygon',
+                  coords,
+                  color: '#f43f5e',
+                  opacity: 0.75,
+                  source: sourceLabel,
+                  description: pmDesc,
+                  comments: '',
+                  createdAt: '2026-12-31',
+                  updatedAt: '2026-12-31'
+                });
+              }
+            }
+          });
+        });
+
+        // Видаляємо старі KML-об'єкти перед оновленням
+        state.objects = state.objects.filter((o) => !o.id.startsWith('kml-'));
+        state.objects.push(...importedObjects);
+        state.kmlLoadedCount = importedObjects.length;
+        ensureLayerGroups();
+        renderObjects();
+        return importedObjects.length;
+      }
+
+      async function loadNetworkKml() {
+        const statusEl = document.getElementById('kmlStatusText');
+        const savedCfg = JSON.parse(localStorage.getItem(API_KEY_STORAGE) || '{}');
+        const proxy = (savedCfg.kmlProxy || state.kmlProxyUrl || '').trim();
+        const candidates = [
+          proxy ? `${proxy}${encodeURIComponent(KML_NETWORK_LINK_URL)}` : null,
+          KML_NETWORK_LINK_URL,
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(KML_NETWORK_LINK_URL)}`
+        ].filter(Boolean);
+
+        statusEl.textContent = 'Завантаження NetworkLink KML...';
+
+        for (const url of candidates) {
+          try {
+            const resp = await fetch(url, { mode: 'cors' });
+            if (!resp.ok) continue;
+            const text = await resp.text();
+            if (!text.includes('<kml') && !text.includes('Placemark')) continue;
+            const count = parseKmlIntoLayers(text, 't.me/ukrliberatioo KML');
+            statusEl.textContent = `Завантажено ${count} об'єктів з KML`;
+            toast(`KML завантажено: ${count} об'єктів`);
+            return;
+          } catch (_) {
+            // Пробуємо наступний варіант
+          }
+        }
+
+        statusEl.textContent = 'CORS блокує прямий запит. Завантажте KML файл вручну або задайте проксі.';
+        document.getElementById('mapErrorBanner').classList.add('visible');
+        document.getElementById('mapErrorText').textContent =
+          'Google My Maps KML не віддав CORS-заголовки напряму. Натисніть «KML / JSON» у панелі шарів, щоб завантажити файл вручну.';
       }
 
       function createSeedObjects() {
@@ -1435,25 +900,13 @@
           let leafletObj = null;
 
           if (obj.type === 'marker') {
-            leafletObj = L.circleMarker(obj.coords, {
-              radius: 7,
-              color: '#ffffff',
-              weight: 1.5,
-              fillColor: color,
-              fillOpacity: opacity
-            });
+            leafletObj = L.circleMarker(obj.coords, { radius: 7, color: '#ffffff', weight: 1.5, fillColor: color, fillOpacity: opacity });
           } else if (obj.type === 'polyline') {
             leafletObj = L.polyline(obj.coords, { color, weight: 3.5, opacity });
           } else if (obj.type === 'polygon' || obj.type === 'rectangle') {
             leafletObj = L.polygon(obj.coords, { color, weight: 2.5, opacity, fillOpacity: opacity * 0.35 });
           } else if (obj.type === 'circle') {
-            leafletObj = L.circle(obj.coords.center, {
-              radius: obj.coords.radius || 15000,
-              color,
-              weight: 2.5,
-              opacity,
-              fillOpacity: opacity * 0.25
-            });
+            leafletObj = L.circle(obj.coords.center, { radius: obj.coords.radius || 15000, color, weight: 2.5, opacity, fillOpacity: opacity * 0.25 });
           }
 
           if (!leafletObj) return;
@@ -1497,33 +950,29 @@
 
       function selectObject(id, multi) {
         if (!multi) state.selectedIds.clear();
-        if (state.selectedIds.has(id)) {
-          state.selectedIds.delete(id);
-        } else {
-          state.selectedIds.add(id);
-        }
+        if (state.selectedIds.has(id)) state.selectedIds.delete(id);
+        else state.selectedIds.add(id);
         renderPropertiesPanel();
       }
 
       function computeMetrics(obj) {
         try {
           if (obj.type === 'polyline' && obj.coords.length >= 2) {
-            const line = turf.lineString(obj.coords.map(([lat, lng]) => [lng, lat]));
-            const km = turf.length(line, { units: 'kilometers' });
+            const km = turf.length(turf.lineString(obj.coords.map(([lat, lng]) => [lng, lat])), { units: 'kilometers' });
             return { length: `${km.toFixed(2)} км`, area: '—' };
           }
           if ((obj.type === 'polygon' || obj.type === 'rectangle') && obj.coords.length >= 3) {
             const ring = obj.coords.map(([lat, lng]) => [lng, lat]);
             ring.push(ring[0]);
             const poly = turf.polygon([ring]);
-            const areaKm2 = turf.area(poly) / 1e6;
-            const perimKm = turf.length(turf.polygonToLine(poly), { units: 'kilometers' });
-            return { length: `${perimKm.toFixed(2)} км`, area: `${areaKm2.toFixed(2)} км²` };
+            return {
+              length: `${turf.length(turf.polygonToLine(poly), { units: 'kilometers' }).toFixed(2)} км`,
+              area: `${(turf.area(poly) / 1e6).toFixed(2)} км²`
+            };
           }
           if (obj.type === 'circle') {
             const rKm = (obj.coords.radius || 0) / 1000;
-            const areaKm2 = Math.PI * rKm * rKm;
-            return { length: `${(2 * Math.PI * rKm).toFixed(2)} км`, area: `${areaKm2.toFixed(2)} км²` };
+            return { length: `${(2 * Math.PI * rKm).toFixed(2)} км`, area: `${(Math.PI * rKm * rKm).toFixed(2)} км²` };
           }
         } catch (_) {}
         return { length: '—', area: '—' };
@@ -1534,13 +983,8 @@
         const obj = state.objects.find((o) => o.id === firstId);
         const noSel = document.getElementById('noSelectionMsg');
         const form = document.getElementById('propsForm');
-        if (!obj) {
-          noSel.style.display = 'block';
-          form.style.display = 'none';
-          return;
-        }
-        noSel.style.display = 'none';
-        form.style.display = 'flex';
+        if (!obj) { noSel.style.display = 'block'; form.style.display = 'none'; return; }
+        noSel.style.display = 'none'; form.style.display = 'flex';
 
         document.getElementById('propName').value = obj.name || '';
         document.getElementById('propCategory').value = obj.category || 'custom';
@@ -1634,20 +1078,13 @@
 
       function setBasemap(mode) {
         if (!basemaps[mode]) return;
-        Object.keys(basemaps).forEach((k) => {
-          if (map.hasLayer(basemaps[k])) map.removeLayer(basemaps[k]);
-        });
+        Object.keys(basemaps).forEach((k) => { if (map.hasLayer(basemaps[k])) map.removeLayer(basemaps[k]); });
         basemaps[mode].addTo(map);
         state.currentBasemap = mode;
-        document.querySelectorAll('.basemap-btn').forEach((btn) => {
-          btn.classList.toggle('active', btn.dataset.basemap === mode);
-        });
+        document.querySelectorAll('.basemap-btn').forEach((btn) => btn.classList.toggle('active', btn.dataset.basemap === mode));
         toast(`Підкладка: ${BASEMAP_LABELS[mode] || mode}`);
       }
-
-      document.querySelectorAll('.basemap-btn').forEach((btn) => {
-        btn.addEventListener('click', () => setBasemap(btn.dataset.basemap));
-      });
+      document.querySelectorAll('.basemap-btn').forEach((btn) => btn.addEventListener('click', () => setBasemap(btn.dataset.basemap)));
 
       let tempPolyPoints = [];
       let rectStart = null;
@@ -1655,84 +1092,42 @@
       map.on('click', (e) => {
         document.getElementById('contextMenu').classList.remove('open');
         const { lat, lng } = e.latlng;
-
         if (state.activeTool === 'marker') {
           pushHistory();
           state.objects.push({
-            id: 'obj-' + Date.now(),
-            name: `Маркер ${state.objects.length + 1}`,
-            layerId: 'markers',
-            category: 'custom',
-            reliability: 'Verified',
-            type: 'marker',
-            coords: [lat, lng],
-            color: '#10b981',
-            opacity: 1,
-            source: 'Створено користувачем',
-            description: '',
-            comments: '',
-            createdAt: new Date().toISOString().slice(0, 10),
-            updatedAt: new Date().toISOString().slice(0, 10)
+            id: 'obj-' + Date.now(), name: `Маркер ${state.objects.length + 1}`, layerId: 'markers',
+            category: 'custom', reliability: 'Verified', type: 'marker', coords: [lat, lng],
+            color: '#10b981', opacity: 1, source: 'Створено користувачем', description: '', comments: '',
+            createdAt: new Date().toISOString().slice(0, 10), updatedAt: new Date().toISOString().slice(0, 10)
           });
-          renderObjects();
-          toast('Маркер створено');
+          renderObjects(); toast('Маркер створено');
         } else if (state.activeTool === 'polyline' || state.activeTool === 'polygon') {
           tempPolyPoints.push([lat, lng]);
           L.circleMarker([lat, lng], { radius: 4, color: '#38bdf8' }).addTo(measureLayer);
-          toast(`Точку ${tempPolyPoints.length} додано (подвійний клік для завершення)`);
+          toast(`Точку ${tempPolyPoints.length} додано`);
         } else if (state.activeTool === 'rectangle') {
-          if (!rectStart) {
-            rectStart = [lat, lng];
-            toast('Натисніть на протилежний кут прямокутника');
-          } else {
+          if (!rectStart) { rectStart = [lat, lng]; toast('Натисніть на протилежний кут'); }
+          else {
             pushHistory();
             const [lat1, lng1] = rectStart;
-            const coords = [
-              [lat1, lng1],
-              [lat1, lng],
-              [lat, lng],
-              [lat, lng1]
-            ];
             state.objects.push({
-              id: 'obj-' + Date.now(),
-              name: `Прямокутник ${state.objects.length + 1}`,
-              layerId: 'user_objects',
-              category: 'custom',
-              reliability: 'Verified',
-              type: 'rectangle',
-              coords,
-              color: '#38bdf8',
-              opacity: 0.85,
-              source: 'Створено користувачем',
-              description: '',
-              comments: '',
-              createdAt: new Date().toISOString().slice(0, 10),
-              updatedAt: new Date().toISOString().slice(0, 10)
+              id: 'obj-' + Date.now(), name: `Прямокутник ${state.objects.length + 1}`, layerId: 'user_objects',
+              category: 'custom', reliability: 'Verified', type: 'rectangle',
+              coords: [[lat1, lng1], [lat1, lng], [lat, lng], [lat, lng1]],
+              color: '#38bdf8', opacity: 0.85, source: 'Створено користувачем', description: '', comments: '',
+              createdAt: new Date().toISOString().slice(0, 10), updatedAt: new Date().toISOString().slice(0, 10)
             });
-            rectStart = null;
-            renderObjects();
-            toast('Прямокутник створено');
+            rectStart = null; renderObjects(); toast('Прямокутник створено');
           }
         } else if (state.activeTool === 'circle') {
           pushHistory();
           state.objects.push({
-            id: 'obj-' + Date.now(),
-            name: `Зона ${state.objects.length + 1}`,
-            layerId: 'user_objects',
-            category: 'custom',
-            reliability: 'Verified',
-            type: 'circle',
-            coords: { center: [lat, lng], radius: 20000 },
-            color: '#38bdf8',
-            opacity: 0.85,
-            source: 'Створено користувачем',
-            description: '',
-            comments: '',
-            createdAt: new Date().toISOString().slice(0, 10),
-            updatedAt: new Date().toISOString().slice(0, 10)
+            id: 'obj-' + Date.now(), name: `Зона ${state.objects.length + 1}`, layerId: 'user_objects',
+            category: 'custom', reliability: 'Verified', type: 'circle', coords: { center: [lat, lng], radius: 20000 },
+            color: '#38bdf8', opacity: 0.85, source: 'Створено користувачем', description: '', comments: '',
+            createdAt: new Date().toISOString().slice(0, 10), updatedAt: new Date().toISOString().slice(0, 10)
           });
-          renderObjects();
-          toast('Зону створено (радіус 20 км)');
+          renderObjects(); toast('Зону створено (20 км)');
         } else if (state.activeTool === 'measure-dist' || state.activeTool === 'measure-area') {
           state.measurePoints.push([lat, lng]);
           L.circleMarker([lat, lng], { radius: 4, color: '#f59e0b' }).addTo(measureLayer);
@@ -1740,17 +1135,13 @@
           const valEl = document.getElementById('measureValue');
           readout.style.display = 'block';
           if (state.activeTool === 'measure-dist' && state.measurePoints.length >= 2) {
-            const line = turf.lineString(state.measurePoints.map(([a, b]) => [b, a]));
+            const km = turf.length(turf.lineString(state.measurePoints.map(([a, b]) => [b, a])), { units: 'kilometers' });
             L.polyline(state.measurePoints, { color: '#f59e0b', dashArray: '5,5' }).addTo(measureLayer);
-            const km = turf.length(line, { units: 'kilometers' });
             valEl.textContent = `${(km * 1000).toFixed(0)} м / ${km.toFixed(2)} км`;
           } else if (state.activeTool === 'measure-area' && state.measurePoints.length >= 3) {
-            const ring = state.measurePoints.map(([a, b]) => [b, a]);
-            ring.push(ring[0]);
+            const ring = state.measurePoints.map(([a, b]) => [b, a]); ring.push(ring[0]);
             const poly = turf.polygon([ring]);
-            const areaKm2 = turf.area(poly) / 1e6;
-            const perimKm = turf.length(turf.polygonToLine(poly), { units: 'kilometers' });
-            valEl.textContent = `${areaKm2.toFixed(2)} км² · П: ${perimKm.toFixed(2)} км`;
+            valEl.textContent = `${(turf.area(poly) / 1e6).toFixed(2)} км² · П: ${turf.length(turf.polygonToLine(poly), { units: 'kilometers' }).toFixed(2)} км`;
           }
         }
       });
@@ -1759,79 +1150,46 @@
         if ((state.activeTool === 'polyline' || state.activeTool === 'polygon') && tempPolyPoints.length >= 2) {
           pushHistory();
           state.objects.push({
-            id: 'obj-' + Date.now(),
-            name: `${state.activeTool === 'polygon' ? 'Полігон' : 'Лінія'} ${state.objects.length + 1}`,
-            layerId: 'user_objects',
-            category: 'custom',
-            reliability: 'Verified',
-            type: state.activeTool,
-            coords: [...tempPolyPoints],
-            color: '#38bdf8',
-            opacity: 0.85,
-            source: 'Створено користувачем',
-            description: '',
-            comments: '',
-            createdAt: new Date().toISOString().slice(0, 10),
-            updatedAt: new Date().toISOString().slice(0, 10)
+            id: 'obj-' + Date.now(), name: `${state.activeTool === 'polygon' ? 'Полігон' : 'Лінія'} ${state.objects.length + 1}`,
+            layerId: 'user_objects', category: 'custom', reliability: 'Verified', type: state.activeTool, coords: [...tempPolyPoints],
+            color: '#38bdf8', opacity: 0.85, source: 'Створено користувачем', description: '', comments: '',
+            createdAt: new Date().toISOString().slice(0, 10), updatedAt: new Date().toISOString().slice(0, 10)
           });
-          tempPolyPoints = [];
-          measureLayer.clearLayers();
-          renderObjects();
-          toast('Геометрію збережено');
+          tempPolyPoints = []; measureLayer.clearLayers(); renderObjects(); toast('Геометрію збережено');
         }
       });
 
       map.on('contextmenu', (e) => {
         state.contextLatLng = e.latlng;
         const menu = document.getElementById('contextMenu');
-        menu.style.left = `${e.originalEvent.clientX}px`;
-        menu.style.top = `${e.originalEvent.clientY}px`;
-        menu.classList.add('open');
+        menu.style.left = `${e.originalEvent.clientX}px`; menu.style.top = `${e.originalEvent.clientY}px`; menu.classList.add('open');
       });
 
       document.getElementById('ctxAddMarker').addEventListener('click', () => {
         if (!state.contextLatLng) return;
         pushHistory();
         state.objects.push({
-          id: 'obj-' + Date.now(),
-          name: `Маркер ${state.objects.length + 1}`,
-          layerId: 'markers',
-          category: 'custom',
-          reliability: 'Verified',
-          type: 'marker',
-          coords: [state.contextLatLng.lat, state.contextLatLng.lng],
-          color: '#10b981',
-          opacity: 1,
-          source: 'Контекстне меню',
-          description: '',
-          comments: '',
-          createdAt: new Date().toISOString().slice(0, 10),
-          updatedAt: new Date().toISOString().slice(0, 10)
+          id: 'obj-' + Date.now(), name: `Маркер ${state.objects.length + 1}`, layerId: 'markers',
+          category: 'custom', reliability: 'Verified', type: 'marker', coords: [state.contextLatLng.lat, state.contextLatLng.lng],
+          color: '#10b981', opacity: 1, source: 'Контекстне меню', description: '', comments: '',
+          createdAt: new Date().toISOString().slice(0, 10), updatedAt: new Date().toISOString().slice(0, 10)
         });
-        renderObjects();
-        document.getElementById('contextMenu').classList.remove('open');
+        renderObjects(); document.getElementById('contextMenu').classList.remove('open');
       });
-
       document.getElementById('ctxCopyCoords').addEventListener('click', () => {
         if (!state.contextLatLng) return;
         navigator.clipboard?.writeText(`${state.contextLatLng.lat.toFixed(5)}, ${state.contextLatLng.lng.toFixed(5)}`);
-        toast('Координати скопійовано');
-        document.getElementById('contextMenu').classList.remove('open');
+        toast('Координати скопійовано'); document.getElementById('contextMenu').classList.remove('open');
       });
-
       document.getElementById('ctxCenter').addEventListener('click', () => {
         if (!state.contextLatLng) return;
-        map.panTo(state.contextLatLng);
-        document.getElementById('contextMenu').classList.remove('open');
+        map.panTo(state.contextLatLng); document.getElementById('contextMenu').classList.remove('open');
       });
 
       document.querySelectorAll('[data-tool]').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.activeTool = btn.dataset.tool;
-          tempPolyPoints = [];
-          rectStart = null;
-          state.measurePoints = [];
-          measureLayer.clearLayers();
+          tempPolyPoints = []; rectStart = null; state.measurePoints = []; measureLayer.clearLayers();
           document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('active', b === btn));
           toast(`Інструмент: ${btn.textContent.trim()}`);
         });
@@ -1843,30 +1201,21 @@
         if (!src) return toast('Спочатку виберіть об\'єкт');
         pushHistory();
         const copy = JSON.parse(JSON.stringify(src));
-        copy.id = 'obj-' + Date.now();
-        copy.name = `${src.name} (Копія)`;
+        copy.id = 'obj-' + Date.now(); copy.name = `${src.name} (Копія)`;
         if (copy.type === 'marker') copy.coords = [copy.coords[0] + 0.08, copy.coords[1] + 0.08];
-        state.objects.push(copy);
-        renderObjects();
-        toast('Об\'єкт дубльовано');
+        state.objects.push(copy); renderObjects(); toast('Об\'єкт дубльовано');
       });
 
       function deleteSelected() {
         if (!state.selectedIds.size) return;
         pushHistory();
         state.objects = state.objects.filter((o) => !state.selectedIds.has(o.id));
-        state.selectedIds.clear();
-        renderPropertiesPanel();
-        renderObjects();
-        toast('Вибрані об\'єкти видалено');
+        state.selectedIds.clear(); renderPropertiesPanel(); renderObjects(); toast('Вибрані об\'єкти видалено');
       }
-
       document.getElementById('deleteSelectedBtn').addEventListener('click', deleteSelected);
       document.getElementById('deletePropObjBtn').addEventListener('click', deleteSelected);
       document.getElementById('selectAllBtn').addEventListener('click', () => {
-        state.selectedIds = new Set(state.objects.map((o) => o.id));
-        renderPropertiesPanel();
-        toast(`Вибрано об'єктів: ${state.selectedIds.size}`);
+        state.selectedIds = new Set(state.objects.map((o) => o.id)); renderPropertiesPanel(); toast(`Вибрано: ${state.selectedIds.size}`);
       });
 
       document.getElementById('savePropsBtn').addEventListener('click', () => {
@@ -1883,24 +1232,18 @@
         obj.description = document.getElementById('propDesc').value;
         obj.comments = document.getElementById('propComments').value;
         obj.updatedAt = new Date().toISOString().slice(0, 10);
-        renderObjects();
-        toast('Властивості оновлено');
+        renderObjects(); toast('Властивості оновлено');
       });
 
       document.getElementById('undoBtn').addEventListener('click', () => {
         if (!state.history.length) return;
-        state.redoStack.push(JSON.stringify(state.objects));
-        state.objects = JSON.parse(state.history.pop());
-        syncUndoRedoButtons();
-        renderObjects();
+        state.redoStack.push(JSON.stringify(state.objects)); state.objects = JSON.parse(state.history.pop());
+        syncUndoRedoButtons(); renderObjects();
       });
-
       document.getElementById('redoBtn').addEventListener('click', () => {
         if (!state.redoStack.length) return;
-        state.history.push(JSON.stringify(state.objects));
-        state.objects = JSON.parse(state.redoStack.pop());
-        syncUndoRedoButtons();
-        renderObjects();
+        state.history.push(JSON.stringify(state.objects)); state.objects = JSON.parse(state.redoStack.pop());
+        syncUndoRedoButtons(); renderObjects();
       });
 
       function switchTab(tab) {
@@ -1910,13 +1253,8 @@
         document.getElementById('tabProps').style.display = tab === 'props' ? 'flex' : 'none';
         document.getElementById('tabExport').style.display = tab === 'export' ? 'flex' : 'none';
       }
-
       document.querySelectorAll('.tab-btn').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-
-      function openRightPanel() {
-        document.getElementById('rightPanel').classList.remove('collapsed');
-        document.getElementById('toggleRightBtn').classList.add('active');
-      }
+      function openRightPanel() { document.getElementById('rightPanel').classList.remove('collapsed'); document.getElementById('toggleRightBtn').classList.add('active'); }
 
       document.getElementById('toggleLeftBtn').addEventListener('click', () => {
         const panel = document.getElementById('leftPanel');
@@ -1925,173 +1263,92 @@
         document.getElementById('toggleLeftBtn').classList.toggle('active', !collapsed);
       });
       document.getElementById('closeLeftBtn').addEventListener('click', () => document.getElementById('toggleLeftBtn').click());
-
       document.getElementById('toggleRightBtn').addEventListener('click', () => {
         const panel = document.getElementById('rightPanel');
         const collapsed = panel.classList.toggle('collapsed');
         document.getElementById('toggleRightBtn').classList.toggle('active', !collapsed);
       });
       document.getElementById('closeRightBtn').addEventListener('click', () => document.getElementById('toggleRightBtn').click());
-
-      document.getElementById('legendToggle').addEventListener('click', () => {
-        document.getElementById('legendBody').classList.toggle('collapsed');
-      });
-
+      document.getElementById('legendToggle').addEventListener('click', () => document.getElementById('legendBody').classList.toggle('collapsed'));
       document.getElementById('toggleGridBtn').addEventListener('click', (e) => {
-        state.gridEnabled = !state.gridEnabled;
-        e.currentTarget.classList.toggle('active', state.gridEnabled);
+        state.gridEnabled = !state.gridEnabled; e.currentTarget.classList.toggle('active', state.gridEnabled);
         document.getElementById('graticuleOverlay').classList.toggle('active', state.gridEnabled);
       });
-
       document.getElementById('toggleClusterBtn').addEventListener('click', (e) => {
-        state.clustering = !state.clustering;
-        e.currentTarget.classList.toggle('active', state.clustering);
-        renderObjects();
+        state.clustering = !state.clustering; e.currentTarget.classList.toggle('active', state.clustering); renderObjects();
       });
-
       document.getElementById('fullscreenBtn').addEventListener('click', () => {
-        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
-        else document.exitFullscreen?.();
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.();
       });
+      document.getElementById('reloadKmlBtn').addEventListener('click', loadNetworkKml);
 
       const searchInput = document.getElementById('searchInput');
       const searchDropdown = document.getElementById('searchDropdown');
-
       function renderSearchResults(q) {
         const query = q.trim().toLowerCase();
         const placeMatches = REFERENCE_PLACES.filter((p) => !query || p.name.toLowerCase().includes(query) || p.region.toLowerCase().includes(query));
         const objMatches = state.objects.filter((o) => !query || o.name.toLowerCase().includes(query));
-
         let html = '';
-        if (state.searchHistory.length && !query) {
-          html += `<div class="search-section-label">Останні запити</div>`;
-          state.searchHistory.slice(0, 4).forEach((h) => {
-            html += `<div class="search-item" data-history="${h}"><span class="search-item-title">${h}</span></div>`;
-          });
-        }
         if (placeMatches.length) {
           html += `<div class="search-section-label">Населені пункти та області</div>`;
           placeMatches.slice(0, 6).forEach((p) => {
-            html += `<div class="search-item" data-lat="${p.lat}" data-lng="${p.lng}" data-name="${p.name}">
-              <div><div class="search-item-title">${p.name}</div><div class="search-item-sub">${p.type} · ${p.region}</div></div>
-              <span class="search-item-sub">${p.lat.toFixed(2)}, ${p.lng.toFixed(2)}</span>
-            </div>`;
+            html += `<div class="search-item" data-lat="${p.lat}" data-lng="${p.lng}" data-name="${p.name}"><div><div class="search-item-title">${p.name}</div><div class="search-item-sub">${p.type} · ${p.region}</div></div><span class="search-item-sub">${p.lat.toFixed(2)}, ${p.lng.toFixed(2)}</span></div>`;
           });
         }
         if (objMatches.length) {
-          html += `<div class="search-section-label">Об'єкти</div>`;
-          objMatches.slice(0, 5).forEach((o) => {
-            html += `<div class="search-item" data-obj="${o.id}">
-              <span class="search-item-title">${o.name}</span>
-              <span class="search-item-sub">${o.type}</span>
-            </div>`;
+          html += `<div class="search-section-label">Об'єкти (включно з KML)</div>`;
+          objMatches.slice(0, 6).forEach((o) => {
+            html += `<div class="search-item" data-obj="${o.id}"><span class="search-item-title">${o.name}</span><span class="search-item-sub">${o.type}</span></div>`;
           });
         }
-
         searchDropdown.innerHTML = html || `<div class="search-item"><span class="search-item-sub">Нічого не знайдено</span></div>`;
         searchDropdown.classList.add('open');
-
-        searchDropdown.querySelectorAll('[data-lat]').forEach((el) => {
-          el.addEventListener('click', () => {
-            const lat = parseFloat(el.dataset.lat);
-            const lng = parseFloat(el.dataset.lng);
-            map.setView([lat, lng], 9);
-            state.searchHistory.unshift(el.dataset.name);
-            state.searchHistory = [...new Set(state.searchHistory)].slice(0, 8);
-            searchDropdown.classList.remove('open');
-          });
-        });
-
-        searchDropdown.querySelectorAll('[data-obj]').forEach((el) => {
-          el.addEventListener('click', () => {
-            selectObject(el.dataset.obj, false);
-            switchTab('props');
-            openRightPanel();
-            searchDropdown.classList.remove('open');
-          });
-        });
-
-        searchDropdown.querySelectorAll('[data-history]').forEach((el) => {
-          el.addEventListener('click', () => {
-            searchInput.value = el.dataset.history;
-            renderSearchResults(el.dataset.history);
-          });
-        });
+        searchDropdown.querySelectorAll('[data-lat]').forEach((el) => el.addEventListener('click', () => {
+          map.setView([parseFloat(el.dataset.lat), parseFloat(el.dataset.lng)], 9); searchDropdown.classList.remove('open');
+        }));
+        searchDropdown.querySelectorAll('[data-obj]').forEach((el) => el.addEventListener('click', () => {
+          const obj = state.objects.find((o) => o.id === el.dataset.obj);
+          if (obj?.type === 'marker') map.setView(obj.coords, 11);
+          selectObject(el.dataset.obj, false); switchTab('props'); openRightPanel(); searchDropdown.classList.remove('open');
+        }));
       }
-
       searchInput.addEventListener('focus', () => renderSearchResults(searchInput.value));
       searchInput.addEventListener('input', (e) => renderSearchResults(e.target.value));
-      document.getElementById('clearSearchBtn').addEventListener('click', () => {
-        searchInput.value = '';
-        searchDropdown.classList.remove('open');
-      });
+      document.getElementById('clearSearchBtn').addEventListener('click', () => { searchInput.value = ''; searchDropdown.classList.remove('open'); });
 
       const tlSlider = document.getElementById('tlSlider');
       const tlCalendar = document.getElementById('tlCalendar');
       tlSlider.max = HISTORICAL_SNAPSHOTS.length - 1;
-
       function syncTimelineUI() {
         const snap = HISTORICAL_SNAPSHOTS[state.timelineIndex];
-        tlSlider.value = state.timelineIndex;
-        tlCalendar.value = snap.date;
+        tlSlider.value = state.timelineIndex; tlCalendar.value = snap.date;
         document.getElementById('tlDateLabel').textContent = snap.date;
         compareLayer.clearLayers();
-        if (state.compareActive) {
-          const prev = HISTORICAL_SNAPSHOTS[state.compareIndex];
-          L.polyline(prev.line, { color: '#38bdf8', weight: 3, dashArray: '6,6' }).addTo(compareLayer);
-        }
+        if (state.compareActive) L.polyline(HISTORICAL_SNAPSHOTS[state.compareIndex].line, { color: '#38bdf8', weight: 3, dashArray: '6,6' }).addTo(compareLayer);
         renderObjects();
       }
-
-      tlSlider.addEventListener('input', (e) => {
-        state.timelineIndex = parseInt(e.target.value, 10);
-        syncTimelineUI();
-      });
-
+      tlSlider.addEventListener('input', (e) => { state.timelineIndex = parseInt(e.target.value, 10); syncTimelineUI(); });
       tlCalendar.addEventListener('change', (e) => {
         const idx = HISTORICAL_SNAPSHOTS.findIndex((s) => s.date >= e.target.value);
-        state.timelineIndex = idx >= 0 ? idx : HISTORICAL_SNAPSHOTS.length - 1;
-        syncTimelineUI();
+        state.timelineIndex = idx >= 0 ? idx : HISTORICAL_SNAPSHOTS.length - 1; syncTimelineUI();
       });
-
-      document.getElementById('tlPrevBtn').addEventListener('click', () => {
-        state.timelineIndex = Math.max(0, state.timelineIndex - 1);
-        syncTimelineUI();
-      });
-      document.getElementById('tlNextBtn').addEventListener('click', () => {
-        state.timelineIndex = Math.min(HISTORICAL_SNAPSHOTS.length - 1, state.timelineIndex + 1);
-        syncTimelineUI();
-      });
-
+      document.getElementById('tlPrevBtn').addEventListener('click', () => { state.timelineIndex = Math.max(0, state.timelineIndex - 1); syncTimelineUI(); });
+      document.getElementById('tlNextBtn').addEventListener('click', () => { state.timelineIndex = Math.min(HISTORICAL_SNAPSHOTS.length - 1, state.timelineIndex + 1); syncTimelineUI(); });
       document.getElementById('tlPlayBtn').addEventListener('click', (e) => {
-        state.timelinePlaying = !state.timelinePlaying;
-        e.currentTarget.classList.toggle('active', state.timelinePlaying);
+        state.timelinePlaying = !state.timelinePlaying; e.currentTarget.classList.toggle('active', state.timelinePlaying);
         if (state.timelinePlaying) {
-          const speed = parseInt(document.getElementById('tlSpeed').value, 10);
-          state.timelineTimer = setInterval(() => {
-            state.timelineIndex = (state.timelineIndex + 1) % HISTORICAL_SNAPSHOTS.length;
-            syncTimelineUI();
-          }, speed);
-        } else {
-          clearInterval(state.timelineTimer);
-        }
+          state.timelineTimer = setInterval(() => { state.timelineIndex = (state.timelineIndex + 1) % HISTORICAL_SNAPSHOTS.length; syncTimelineUI(); }, parseInt(document.getElementById('tlSpeed').value, 10));
+        } else clearInterval(state.timelineTimer);
       });
-
       document.getElementById('tlCompareBtn').addEventListener('click', (e) => {
-        state.compareActive = !state.compareActive;
-        e.currentTarget.classList.toggle('active', state.compareActive);
-        syncTimelineUI();
-        toast(state.compareActive ? 'Порівняння з найранішим демо-знімком увімкнено' : 'Порівняння вимкнено');
+        state.compareActive = !state.compareActive; e.currentTarget.classList.toggle('active', state.compareActive); syncTimelineUI();
       });
 
       document.getElementById('addCustomLayerBtn').addEventListener('click', () => {
         const name = prompt('Назва нового шару:');
         if (!name) return;
-        const id = 'custom_' + Date.now();
-        state.layers.push({ id, name, visible: true, opacity: 0.85, color: '#a78bfa' });
-        ensureLayerGroups();
-        renderLayersPanel();
-        toast(`Шар "${name}" додано`);
+        state.layers.push({ id: 'custom_' + Date.now(), name, visible: true, opacity: 0.85, color: '#a78bfa' });
+        ensureLayerGroups(); renderLayersPanel(); toast(`Шар "${name}" додано`);
       });
 
       document.getElementById('importLayerBtn').addEventListener('click', () => document.getElementById('importLayerFile').click());
@@ -2100,37 +1357,35 @@
         if (!file) return;
         const reader = new FileReader();
         reader.onload = () => {
+          const text = String(reader.result || '');
+          if (file.name.toLowerCase().endsWith('.kml') || text.includes('<kml')) {
+            try {
+              pushHistory();
+              const count = parseKmlIntoLayers(text, file.name);
+              document.getElementById('kmlStatusText').textContent = `Файл ${file.name}: ${count} об'єктів`;
+              toast(`Імпортовано KML: ${count} об'єктів`);
+            } catch {
+              toast('Помилка читання KML файлу');
+            }
+            return;
+          }
           try {
-            const gj = JSON.parse(reader.result);
+            const gj = JSON.parse(text);
             const features = gj.type === 'FeatureCollection' ? gj.features : [gj];
             pushHistory();
             features.forEach((f, i) => {
-              if (!f.geometry) return;
-              if (f.geometry.type === 'Point') {
+              if (f.geometry?.type === 'Point') {
                 const [lng, lat] = f.geometry.coordinates;
                 state.objects.push({
-                  id: 'imp-' + Date.now() + '-' + i,
-                  name: f.properties?.name || `Імпортована точка ${i + 1}`,
-                  layerId: 'user_objects',
-                  category: 'custom',
-                  reliability: 'Verified',
-                  type: 'marker',
-                  coords: [lat, lng],
-                  color: '#38bdf8',
-                  opacity: 1,
-                  source: file.name,
-                  description: '',
-                  comments: '',
-                  createdAt: new Date().toISOString().slice(0, 10),
-                  updatedAt: new Date().toISOString().slice(0, 10)
+                  id: 'imp-' + Date.now() + '-' + i, name: f.properties?.name || `Точка ${i + 1}`, layerId: 'user_objects',
+                  category: 'custom', reliability: 'Verified', type: 'marker', coords: [lat, lng],
+                  color: '#38bdf8', opacity: 1, source: file.name, description: '', comments: '',
+                  createdAt: new Date().toISOString().slice(0, 10), updatedAt: new Date().toISOString().slice(0, 10)
                 });
               }
             });
-            renderObjects();
-            toast(`Імпортовано об'єктів: ${features.length}`);
-          } catch {
-            toast('Некоректний GeoJSON файл');
-          }
+            renderObjects(); toast(`Імпортовано: ${features.length}`);
+          } catch { toast('Некоректний файл'); }
         };
         reader.readAsText(file);
       });
@@ -2138,191 +1393,109 @@
       function downloadFile(filename, content, mime) {
         const blob = new Blob([content], { type: mime });
         const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        a.click();
-        URL.revokeObjectURL(url);
+        const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
       }
-
-      document.getElementById('exportJsonBtn').addEventListener('click', () => {
-        downloadFile('ukr-geoint-project.json', JSON.stringify({ name: state.projectName, layers: state.layers, objects: state.objects }, null, 2), 'application/json');
-      });
-
+      document.getElementById('exportJsonBtn').addEventListener('click', () => downloadFile('ukr-geoint-project.json', JSON.stringify({ name: state.projectName, layers: state.layers, objects: state.objects }, null, 2), 'application/json'));
       document.getElementById('exportGeoJsonBtn').addEventListener('click', () => {
         const features = state.objects.map((o) => {
           let geometry = null;
           if (o.type === 'marker') geometry = { type: 'Point', coordinates: [o.coords[1], o.coords[0]] };
           else if (o.type === 'polyline') geometry = { type: 'LineString', coordinates: o.coords.map(([a, b]) => [b, a]) };
           else if (o.type === 'polygon' || o.type === 'rectangle') {
-            const ring = o.coords.map(([a, b]) => [b, a]);
-            ring.push(ring[0]);
+            const ring = o.coords.map(([a, b]) => [b, a]); ring.push(ring[0]);
             geometry = { type: 'Polygon', coordinates: [ring] };
           }
           return { type: 'Feature', properties: { name: o.name, category: o.category, reliability: o.reliability, source: o.source }, geometry };
         }).filter((f) => f.geometry);
         downloadFile('ukr-geoint-objects.geojson', JSON.stringify({ type: 'FeatureCollection', features }, null, 2), 'application/geo+json');
       });
-
       document.getElementById('exportCsvBtn').addEventListener('click', () => {
         const rows = ['id,name,type,category,reliability,source'];
         state.objects.forEach((o) => rows.push(`"${o.id}","${o.name}","${o.type}","${o.category}","${o.reliability}","${o.source || ''}"`));
         downloadFile('ukr-geoint-objects.csv', rows.join('\n'), 'text/csv');
       });
-
       document.getElementById('exportPngBtn').addEventListener('click', () => {
         const c = map.getCenter();
-        toast(`Центр ${c.lat.toFixed(4)}, ${c.lng.toFixed(4)} · Масштаб z${map.getZoom()} · ${BASEMAP_LABELS[state.currentBasemap]}`);
+        toast(`Центр ${c.lat.toFixed(4)}, ${c.lng.toFixed(4)} · z${map.getZoom()} · ${BASEMAP_LABELS[state.currentBasemap]}`);
       });
 
       function saveAutoProject() {
-        const payload = {
-          name: state.projectName,
-          layers: state.layers,
-          objects: state.objects,
-          savedAt: new Date().toISOString()
-        };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ name: state.projectName, layers: state.layers, objects: state.objects, savedAt: new Date().toISOString() }));
       }
-
       function loadAutoProject() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) {
-            state.objects = createSeedObjects();
-            return;
-          }
+          if (!raw) { state.objects = createSeedObjects(); return; }
           const parsed = JSON.parse(raw);
-          state.projectName = parsed.name || 'Базовий OSINT проєкт';
+          state.projectName = parsed.name || 'Война в Украине 2026 (KML)';
           if (Array.isArray(parsed.layers) && parsed.layers.length) state.layers = parsed.layers;
           if (Array.isArray(parsed.objects) && parsed.objects.length) state.objects = parsed.objects;
           else state.objects = createSeedObjects();
-        } catch {
-          state.objects = createSeedObjects();
-        }
+        } catch { state.objects = createSeedObjects(); }
       }
 
       const modalBackdrop = document.getElementById('modalBackdrop');
       function openModal(title, bodyHtml, footerButtons) {
         document.getElementById('modalTitle').textContent = title;
         document.getElementById('modalBody').innerHTML = bodyHtml;
-        const footer = document.getElementById('modalFooter');
-        footer.innerHTML = '';
+        const footer = document.getElementById('modalFooter'); footer.innerHTML = '';
         footerButtons.forEach((b) => {
-          const btn = document.createElement('button');
-          btn.className = `btn ${b.className || ''}`;
-          btn.textContent = b.label;
-          btn.addEventListener('click', b.onClick);
-          footer.appendChild(btn);
+          const btn = document.createElement('button'); btn.className = `btn ${b.className || ''}`; btn.textContent = b.label;
+          btn.addEventListener('click', b.onClick); footer.appendChild(btn);
         });
         modalBackdrop.classList.add('open');
       }
       document.getElementById('modalClose').addEventListener('click', () => modalBackdrop.classList.remove('open'));
 
       document.getElementById('projectsBtn').addEventListener('click', () => {
-        openModal(
-          'Керування проєктами (LocalStorage)',
-          `
-            <div class="field">
-              <label>Назва проєкту</label>
-              <input id="projNameInput" type="text" value="${state.projectName}" />
-            </div>
-            <div class="kv-box">
-              <div class="kv-label">Збережені об'єкти</div>
-              <div class="kv-val">${state.objects.length} шт. · Автозбереження локально</div>
-            </div>
-          `,
-          [
-            {
-              label: 'Скинути демо-дані',
-              className: 'danger',
-              onClick: () => {
-                pushHistory();
-                state.objects = createSeedObjects();
-                renderObjects();
-                modalBackdrop.classList.remove('open');
-                toast('Дані скинуто до демонстраційних');
-              }
-            },
-            {
-              label: 'Зберегти проєкт',
-              className: 'active',
-              onClick: () => {
-                state.projectName = document.getElementById('projNameInput').value || 'Без назви';
-                saveAutoProject();
-                modalBackdrop.classList.remove('open');
-                toast('Проєкт збережено');
-              }
-            }
-          ]
-        );
+        openModal('Керування проєктами', `
+          <div class="field"><label>Назва проєкту</label><input id="projNameInput" type="text" value="${state.projectName}" /></div>
+          <div class="kv-box"><div class="kv-label">Об'єктів у сховищі</div><div class="kv-val">${state.objects.length} шт.</div></div>
+        `, [
+          { label: 'Скинути демо-дані', className: 'danger', onClick: () => { pushHistory(); state.objects = createSeedObjects(); renderObjects(); modalBackdrop.classList.remove('open'); } },
+          { label: 'Зберегти', className: 'active', onClick: () => { state.projectName = document.getElementById('projNameInput').value || 'Без назви'; saveAutoProject(); modalBackdrop.classList.remove('open'); toast('Збережено'); } }
+        ]);
       });
 
       document.getElementById('apiConfigBtn').addEventListener('click', () => {
         const saved = JSON.parse(localStorage.getItem(API_KEY_STORAGE) || '{}');
-        openModal(
-          'Налаштування зовнішніх API',
-          `
-            <p style="font-size:12px;color:var(--text-secondary);">Ключі не вшиті в код. Додаткові джерела потребують власного ключа.</p>
-            <div class="field">
-              <label>API-ключ тайлів / супутника</label>
-              <input id="apiKeyInput" type="password" value="${saved.tileKey || ''}" placeholder="Необов'язково" />
-            </div>
-          `,
-          [
-            {
-              label: 'Зберегти',
-              className: 'active',
-              onClick: () => {
-                localStorage.setItem(API_KEY_STORAGE, JSON.stringify({ tileKey: document.getElementById('apiKeyInput').value }));
-                modalBackdrop.classList.remove('open');
-                toast('Конфігурацію API збережено локально');
-              }
-            }
-          ]
-        );
+        openModal('Налаштування KML / API', `
+          <p style="font-size:12px;color:var(--text-secondary);">Джерело: <code>${KML_NETWORK_LINK_URL}</code></p>
+          <div class="field"><label>CORS-проксі префікс (опціонально)</label><input id="kmlProxyInput" type="text" value="${saved.kmlProxy || ''}" placeholder="https://your-proxy/?url=" /></div>
+          <div class="field"><label>API-ключ тайлів (опціонально)</label><input id="apiKeyInput" type="password" value="${saved.tileKey || ''}" /></div>
+        `, [
+          { label: 'Зберегти та оновити KML', className: 'active', onClick: () => {
+            localStorage.setItem(API_KEY_STORAGE, JSON.stringify({ kmlProxy: document.getElementById('kmlProxyInput').value, tileKey: document.getElementById('apiKeyInput').value }));
+            modalBackdrop.classList.remove('open'); loadNetworkKml();
+          }}
+        ]);
       });
 
       function updateBottomBar() {
         const activeCount = state.layers.filter((l) => l.visible).length;
         document.getElementById('activeLayersCount').textContent = `ШАРИ: ${activeCount}/${state.layers.length}`;
-        const z = map.getZoom();
-        const approxScale = Math.round(591657550 / Math.pow(2, z));
+        const approxScale = Math.round(591657550 / Math.pow(2, map.getZoom()));
         document.getElementById('scaleReadout').textContent = `МАСШТАБ: 1:${approxScale.toLocaleString()}`;
       }
-
       map.on('mousemove', (e) => {
         const ns = e.latlng.lat >= 0 ? 'Пн' : 'Пд';
         const ew = e.latlng.lng >= 0 ? 'Сх' : 'Зх';
-        document.getElementById('cursorCoords').textContent =
-          `КУРСОР: ${Math.abs(e.latlng.lat).toFixed(4)}° ${ns}, ${Math.abs(e.latlng.lng).toFixed(4)}° ${ew}`;
+        document.getElementById('cursorCoords').textContent = `КУРСОР: ${Math.abs(e.latlng.lat).toFixed(4)}° ${ns}, ${Math.abs(e.latlng.lng).toFixed(4)}° ${ew}`;
       });
       map.on('zoomend moveend', updateBottomBar);
-
-      setInterval(() => {
-        const now = new Date();
-        document.getElementById('clockLocal').textContent = `ЧАС: ${now.toLocaleTimeString('uk-UA')}`;
-      }, 1000);
+      setInterval(() => { document.getElementById('clockLocal').textContent = `ЧАС: ${new Date().toLocaleTimeString('uk-UA')}`; }, 1000);
 
       document.addEventListener('keydown', (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-          e.preventDefault();
-          document.getElementById('undoBtn').click();
-        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
-          e.preventDefault();
-          document.getElementById('redoBtn').click();
-        } else if (e.key === 'Delete' || e.key === 'Backspace') {
-          if (document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
-            deleteSelected();
-          }
-        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); document.getElementById('undoBtn').click(); }
+        else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); document.getElementById('redoBtn').click(); }
+        else if ((e.key === 'Delete' || e.key === 'Backspace') && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) deleteSelected();
       });
 
-      // Ініціалізація
       lucide.createIcons();
       loadAutoProject();
       syncTimelineUI();
       updateBottomBar();
+      loadNetworkKml();
     })();
   </script>
 </body>
