@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="uk">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>UKR-GEOINT // Tactical Geospatial Intelligence Platform</title>
+  <title>UKR-GEOINT // Тактична геопросторова платформа</title>
 
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -654,7 +654,7 @@
       bottom: 14px;
       left: calc(var(--left-w) + 22px);
       z-index: 620;
-      width: 218px;
+      width: 224px;
       background: var(--bg-panel);
       backdrop-filter: var(--glass-blur);
       border: 1px solid var(--border-subtle);
@@ -759,7 +759,7 @@
     .context-menu {
       position: fixed;
       z-index: 3000;
-      min-width: 190px;
+      min-width: 195px;
       background: var(--bg-panel-solid);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-sm);
@@ -904,15 +904,15 @@
       <div class="brand-badge"><i data-lucide="radar" size="16"></i></div>
       <div class="brand-title">
         UKR-GEOINT
-        <span class="brand-tag">PUBLIC OSINT</span>
+        <span class="brand-tag">ПУБЛІЧНИЙ OSINT</span>
       </div>
     </div>
 
     <div class="search-wrap">
       <div class="search-input-box">
         <i data-lucide="search" size="14" style="color: var(--text-muted)"></i>
-        <input id="searchInput" type="text" placeholder="Search settlements, regions, districts, objects..." autocomplete="off" />
-        <button id="clearSearchBtn" class="btn btn-icon" style="height:22px;width:22px;border:none;background:transparent;" title="Clear search">
+        <input id="searchInput" type="text" placeholder="Пошук населених пунктів, областей, об'єктів..." autocomplete="off" />
+        <button id="clearSearchBtn" class="btn btn-icon" style="height:22px;width:22px;border:none;background:transparent;" title="Очистити пошук">
           <i data-lucide="x" size="13"></i>
         </button>
       </div>
@@ -920,11 +920,11 @@
     </div>
 
     <div class="top-actions">
-      <button id="undoBtn" class="btn btn-icon" title="Undo (Ctrl+Z)" disabled><i data-lucide="undo-2" size="14"></i></button>
-      <button id="redoBtn" class="btn btn-icon" title="Redo (Ctrl+Y)" disabled><i data-lucide="redo-2" size="14"></i></button>
-      <button id="projectsBtn" class="btn" title="Projects & Storage"><i data-lucide="folder-kanban" size="14"></i><span class="btn-label-hide">Projects</span></button>
-      <button id="apiConfigBtn" class="btn btn-icon" title="External API Config"><i data-lucide="key-round" size="14"></i></button>
-      <button id="fullscreenBtn" class="btn btn-icon" title="Fullscreen"><i data-lucide="maximize-2" size="14"></i></button>
+      <button id="undoBtn" class="btn btn-icon" title="Скасувати (Ctrl+Z)" disabled><i data-lucide="undo-2" size="14"></i></button>
+      <button id="redoBtn" class="btn btn-icon" title="Повторити (Ctrl+Y)" disabled><i data-lucide="redo-2" size="14"></i></button>
+      <button id="projectsBtn" class="btn" title="Проєкти та сховище"><i data-lucide="folder-kanban" size="14"></i><span class="btn-label-hide">Проєкти</span></button>
+      <button id="apiConfigBtn" class="btn btn-icon" title="Налаштування API"><i data-lucide="key-round" size="14"></i></button>
+      <button id="fullscreenBtn" class="btn btn-icon" title="Повний екран"><i data-lucide="maximize-2" size="14"></i></button>
     </div>
   </header>
 
@@ -935,77 +935,77 @@
 
     <div id="mapErrorBanner" class="map-error-banner">
       <i data-lucide="alert-triangle" size="15"></i>
-      <span id="mapErrorText">Basemap provider unavailable. Switch basemap or check connection.</span>
+      <span id="mapErrorText">Провайдер карти недоступний. Перемкніть підкладку або перевірте з'єднання.</span>
     </div>
 
     <!-- Floating Panel Toggles -->
     <div class="floating-toggles">
-      <button id="toggleLeftBtn" class="btn active"><i data-lucide="wrench" size="13"></i>Tools</button>
-      <button id="toggleRightBtn" class="btn active"><i data-lucide="layers" size="13"></i>Layers & Inspector</button>
+      <button id="toggleLeftBtn" class="btn active"><i data-lucide="wrench" size="13"></i>Інструменти</button>
+      <button id="toggleRightBtn" class="btn active"><i data-lucide="layers" size="13"></i>Шари та інспектор</button>
     </div>
 
     <!-- Left Panel: Tools & Basemaps -->
     <aside id="leftPanel" class="panel panel-left">
       <div class="panel-header">
-        <span class="panel-title"><i data-lucide="crosshair" size="14"></i>Tactical Controls</span>
+        <span class="panel-title"><i data-lucide="crosshair" size="14"></i>Тактичне керування</span>
         <button id="closeLeftBtn" class="btn btn-icon" style="height:24px;width:24px;"><i data-lucide="chevron-left" size="14"></i></button>
       </div>
       <div class="panel-body">
         <!-- Basemaps -->
         <div class="section-block">
-          <div class="section-label">Basemap Mode</div>
+          <div class="section-label">Режим карти</div>
           <div class="basemap-list" id="basemapList">
-            <button class="basemap-btn active" data-basemap="satellite">Satellite</button>
-            <button class="basemap-btn" data-basemap="dark">Dark Tactical</button>
-            <button class="basemap-btn" data-basemap="topo">Topographic</button>
-            <button class="basemap-btn" data-basemap="standard">Standard</button>
-            <button class="basemap-btn" data-basemap="minimal" style="grid-column: span 2;">Minimal</button>
+            <button class="basemap-btn active" data-basemap="satellite">Супутник</button>
+            <button class="basemap-btn" data-basemap="dark">Темна тактична</button>
+            <button class="basemap-btn" data-basemap="topo">Топографічна</button>
+            <button class="basemap-btn" data-basemap="standard">Стандартна</button>
+            <button class="basemap-btn" data-basemap="minimal" style="grid-column: span 2;">Мінімальна</button>
           </div>
         </div>
 
         <!-- Drawing & Editing -->
         <div class="section-block">
-          <div class="section-label">Object Editor (My Maps)</div>
+          <div class="section-label">Редактор об'єктів</div>
           <div class="tool-grid">
-            <button class="tool-btn active" data-tool="select"><i data-lucide="mouse-pointer" size="13"></i>Select</button>
-            <button class="tool-btn" data-tool="marker"><i data-lucide="map-pin" size="13"></i>Marker</button>
-            <button class="tool-btn" data-tool="polyline"><i data-lucide="minus" size="13"></i>Line</button>
-            <button class="tool-btn" data-tool="polygon"><i data-lucide="pentagon" size="13"></i>Polygon</button>
-            <button class="tool-btn" data-tool="rectangle"><i data-lucide="square" size="13"></i>Rectangle</button>
-            <button class="tool-btn" data-tool="circle"><i data-lucide="circle" size="13"></i>Circle</button>
-            <button class="tool-btn" data-tool="edit"><i data-lucide="edit-3" size="13"></i>Edit Vertices</button>
-            <button class="tool-btn" id="duplicateSelectedBtn"><i data-lucide="copy" size="13"></i>Duplicate</button>
+            <button class="tool-btn active" data-tool="select"><i data-lucide="mouse-pointer" size="13"></i>Вибір</button>
+            <button class="tool-btn" data-tool="marker"><i data-lucide="map-pin" size="13"></i>Маркер</button>
+            <button class="tool-btn" data-tool="polyline"><i data-lucide="minus" size="13"></i>Лінія</button>
+            <button class="tool-btn" data-tool="polygon"><i data-lucide="pentagon" size="13"></i>Полігон</button>
+            <button class="tool-btn" data-tool="rectangle"><i data-lucide="square" size="13"></i>Прямокутник</button>
+            <button class="tool-btn" data-tool="circle"><i data-lucide="circle" size="13"></i>Коло</button>
+            <button class="tool-btn" data-tool="edit"><i data-lucide="edit-3" size="13"></i>Вершини</button>
+            <button class="tool-btn" id="duplicateSelectedBtn"><i data-lucide="copy" size="13"></i>Дублювати</button>
           </div>
         </div>
 
         <!-- Measurements -->
         <div class="section-block">
-          <div class="section-label">Turf.js Measurements</div>
+          <div class="section-label">Вимірювання (Turf.js)</div>
           <div class="tool-grid">
-            <button class="tool-btn" data-tool="measure-dist"><i data-lucide="ruler" size="13"></i>Distance</button>
-            <button class="tool-btn" data-tool="measure-area"><i data-lucide="scan" size="13"></i>Area / Perim</button>
+            <button class="tool-btn" data-tool="measure-dist"><i data-lucide="ruler" size="13"></i>Відстань</button>
+            <button class="tool-btn" data-tool="measure-area"><i data-lucide="scan" size="13"></i>Площа / Пер.</button>
           </div>
           <div id="measureReadout" class="kv-box" style="display:none;">
-            <div class="kv-label">Active Measurement</div>
+            <div class="kv-label">Активне вимірювання</div>
             <div class="kv-val" id="measureValue">—</div>
           </div>
         </div>
 
         <!-- Map Overlays -->
         <div class="section-block">
-          <div class="section-label">Map Overlays</div>
+          <div class="section-label">Накладання карти</div>
           <div class="tool-grid">
-            <button class="tool-btn" id="toggleGridBtn"><i data-lucide="grid" size="13"></i>Coord Grid</button>
-            <button class="tool-btn" id="toggleClusterBtn"><i data-lucide="scatter-chart" size="13"></i>Clustering</button>
+            <button class="tool-btn" id="toggleGridBtn"><i data-lucide="grid" size="13"></i>Сітка коорд.</button>
+            <button class="tool-btn" id="toggleClusterBtn"><i data-lucide="scatter-chart" size="13"></i>Кластеризація</button>
           </div>
         </div>
 
         <!-- Selection Actions -->
         <div class="section-block">
-          <div class="section-label">Selection & Bulk</div>
+          <div class="section-label">Виділення та дії</div>
           <div class="tool-grid">
-            <button class="tool-btn" id="selectAllBtn"><i data-lucide="check-square" size="13"></i>Select All</button>
-            <button class="tool-btn" id="deleteSelectedBtn" style="color:#fda4af;"><i data-lucide="trash-2" size="13"></i>Delete Sel.</button>
+            <button class="tool-btn" id="selectAllBtn"><i data-lucide="check-square" size="13"></i>Вибрати все</button>
+            <button class="tool-btn" id="deleteSelectedBtn" style="color:#fda4af;"><i data-lucide="trash-2" size="13"></i>Видалити</button>
           </div>
         </div>
       </div>
@@ -1014,20 +1014,20 @@
     <!-- Right Panel: Layers, Properties, Export -->
     <aside id="rightPanel" class="panel panel-right">
       <div class="panel-header">
-        <span class="panel-title"><i data-lucide="sliders" size="14"></i>Inspector & Layers</span>
+        <span class="panel-title"><i data-lucide="sliders" size="14"></i>Інспектор і шари</span>
         <button id="closeRightBtn" class="btn btn-icon" style="height:24px;width:24px;"><i data-lucide="chevron-right" size="14"></i></button>
       </div>
 
       <div class="tabs">
-        <button class="tab-btn active" data-tab="layers">Layers</button>
-        <button class="tab-btn" data-tab="props">Properties</button>
-        <button class="tab-btn" data-tab="export">Export</button>
+        <button class="tab-btn active" data-tab="layers">Шари</button>
+        <button class="tab-btn" data-tab="props">Властивості</button>
+        <button class="tab-btn" data-tab="export">Експорт</button>
       </div>
 
       <div class="panel-body" id="tabLayers">
         <div style="display:flex;gap:6px;">
-          <button id="addCustomLayerBtn" class="btn" style="flex:1;"><i data-lucide="plus" size="13"></i>Custom Layer</button>
-          <button id="importLayerBtn" class="btn" title="Import GeoJSON Layer"><i data-lucide="upload" size="13"></i>Import</button>
+          <button id="addCustomLayerBtn" class="btn" style="flex:1;"><i data-lucide="plus" size="13"></i>Новий шар</button>
+          <button id="importLayerBtn" class="btn" title="Імпортувати GeoJSON шар"><i data-lucide="upload" size="13"></i>Імпорт</button>
           <input type="file" id="importLayerFile" accept=".geojson,.json" style="display:none;" />
         </div>
         <div id="layersContainer" style="display:flex;flex-direction:column;gap:7px;"></div>
@@ -1035,84 +1035,84 @@
 
       <div class="panel-body" id="tabProps" style="display:none;">
         <div id="noSelectionMsg" style="color:var(--text-muted);font-size:12px;padding:12px;border:1px dashed var(--border-subtle);border-radius:var(--radius-sm);">
-          Select an object on the map (or double-click it) to inspect and edit its properties.
+          Виберіть об'єкт на карті (або двічі клацніть по ньому), щоб переглянути та змінити властивості.
         </div>
         <div id="propsForm" style="display:none;flex-direction:column;gap:9px;">
           <div class="field">
-            <label>Name</label>
+            <label>Назва</label>
             <input id="propName" type="text" />
           </div>
           <div class="field">
-            <label>Category</label>
+            <label>Категорія</label>
             <select id="propCategory">
-              <option value="settlements">Settlements</option>
-              <option value="territorial">General Territorial Info</option>
-              <option value="historical">Historical Events</option>
-              <option value="infrastructure">Infrastructure</option>
-              <option value="reports">Information Reports</option>
-              <option value="custom">Custom User Objects</option>
+              <option value="settlements">Населені пункти</option>
+              <option value="territorial">Загальна територіальна інфо</option>
+              <option value="historical">Історичні події</option>
+              <option value="infrastructure">Інфраструктура</option>
+              <option value="reports">Інформаційні звіти</option>
+              <option value="custom">Користувацькі об'єкти</option>
             </select>
           </div>
           <div class="field">
-            <label>Reliability Status</label>
+            <label>Достовірність</label>
             <select id="propReliability">
-              <option value="Verified">Verified Public Source</option>
-              <option value="Unverified">Unverified Report</option>
-              <option value="Historical">Historical Record</option>
-              <option value="Demonstration">Demonstration Data</option>
+              <option value="Verified">Перевірене публічне джерело</option>
+              <option value="Unverified">Неперевірене повідомлення</option>
+              <option value="Historical">Історичний запис</option>
+              <option value="Demonstration">Демонстраційні дані</option>
             </select>
           </div>
           <div class="kv-grid">
             <div class="field">
-              <label>Color</label>
+              <label>Колір</label>
               <input id="propColor" type="color" style="width:100%;height:32px;" />
             </div>
             <div class="field">
-              <label>Opacity</label>
+              <label>Прозорість</label>
               <input id="propOpacity" type="range" min="0.1" max="1" step="0.05" />
             </div>
           </div>
           <div class="field">
-            <label>Information Source</label>
-            <input id="propSource" type="text" placeholder="e.g. Public OSINT / Official Bulletin" />
+            <label>Джерело інформації</label>
+            <input id="propSource" type="text" placeholder="Наприклад: Публічний OSINT / Звіт" />
           </div>
           <div class="field">
-            <label>Description</label>
+            <label>Опис</label>
             <textarea id="propDesc"></textarea>
           </div>
           <div class="field">
-            <label>Comments</label>
+            <label>Коментарі</label>
             <textarea id="propComments" style="min-height:48px;"></textarea>
           </div>
           <div class="kv-grid">
             <div class="kv-box">
-              <div class="kv-label">Length / Perimeter</div>
+              <div class="kv-label">Довжина / Периметр</div>
               <div class="kv-val" id="propLength">—</div>
             </div>
             <div class="kv-box">
-              <div class="kv-label">Area</div>
+              <div class="kv-label">Площа</div>
               <div class="kv-val" id="propArea">—</div>
             </div>
           </div>
           <div class="kv-box">
-            <div class="kv-label">Coordinates / Metadata</div>
+            <div class="kv-label">Координати / Метадані</div>
             <div class="kv-val" id="propCoords">—</div>
           </div>
           <div style="display:flex;gap:6px;">
-            <button id="savePropsBtn" class="btn active" style="flex:1;"><i data-lucide="check" size="13"></i>Apply</button>
+            <button id="savePropsBtn" class="btn active" style="flex:1;"><i data-lucide="check" size="13"></i>Застосувати</button>
             <button id="deletePropObjBtn" class="btn danger"><i data-lucide="trash-2" size="13"></i></button>
           </div>
         </div>
       </div>
 
       <div class="panel-body" id="tabExport" style="display:none;">
-        <div class="section-label">Export Current Project</div>
-        <button id="exportGeoJsonBtn" class="btn"><i data-lucide="file-json" size="14"></i>Export GeoJSON</button>
-        <button id="exportJsonBtn" class="btn"><i data-lucide="braces" size="14"></i>Export Project JSON</button>
-        <button id="exportCsvBtn" class="btn"><i data-lucide="table" size="14"></i>Export CSV</button>
-        <button id="exportPngBtn" class="btn"><i data-lucide="camera" size="14"></i>Export Map Info / Snapshot</button>
-        <div class="section-label" style="margin-top:8px;">Import Project</div>
-        <button id="importProjectBtn" class="btn"><i data-lucide="folder-open" size="14"></i>Import JSON / GeoJSON</button>
+        <div class="section-label">Експорт поточного проєкту</div>
+        <button id="exportGeoJsonBtn" class="btn"><i data-lucide="file-json" size="14"></i>Експорт GeoJSON</button>
+        <button id="exportJsonBtn" class="btn"><i data-lucide="braces" size="14"></i>Експорт проєкту JSON</button>
+        <button id="exportCsvBtn" class="btn"><i data-lucide="table" size="14"></i>Експорт CSV</button>
+        <button id="exportPngBtn" class="btn"><i data-lucide="camera" size="14"></i>Дані знімка карти</button>
+        <div class="section-label" style="margin-top:8px;">Імпорт проєкту</div>
+        <button id="importProjectBtn" class="btn"><i data-lucide="folder-open" size="14"></i>Імпорт JSON / GeoJSON</button>
         <input type="file" id="importProjectFile" accept=".json,.geojson" style="display:none;" />
       </div>
     </aside>
@@ -1120,16 +1120,16 @@
     <!-- Compact Legend -->
     <div class="legend-box">
       <div class="legend-header" id="legendToggle">
-        <span><i data-lucide="list" size="12" style="vertical-align:-2px;margin-right:5px;"></i>Legend</span>
+        <span><i data-lucide="list" size="12" style="vertical-align:-2px;margin-right:5px;"></i>Легенда</span>
         <i data-lucide="chevron-down" size="13"></i>
       </div>
       <div class="legend-body" id="legendBody">
-        <div class="legend-row"><span class="legend-swatch" style="background:#f43f5e;"></span>Frontline (Demo)</div>
-        <div class="legend-row"><span class="legend-swatch" style="background:rgba(244,63,94,0.35);"></span>Territorial Control</div>
-        <div class="legend-row"><span class="legend-swatch" style="background:#38bdf8;"></span>Settlements</div>
-        <div class="legend-row"><span class="legend-swatch" style="background:#a78bfa;"></span>Admin Boundaries</div>
-        <div class="legend-row"><span class="legend-swatch" style="background:#f59e0b;"></span>Fortifications (General)</div>
-        <div class="legend-row"><span class="legend-swatch" style="background:#10b981;"></span>Info Markers / Custom</div>
+        <div class="legend-row"><span class="legend-swatch" style="background:#f43f5e;"></span>Лінія фронту (Демо)</div>
+        <div class="legend-row"><span class="legend-swatch" style="background:rgba(244,63,94,0.35);"></span>Територіальний контроль</div>
+        <div class="legend-row"><span class="legend-swatch" style="background:#38bdf8;"></span>Населені пункти</div>
+        <div class="legend-row"><span class="legend-swatch" style="background:#a78bfa;"></span>Адмінмежі</div>
+        <div class="legend-row"><span class="legend-swatch" style="background:#f59e0b;"></span>Фортифікації (загальні)</div>
+        <div class="legend-row"><span class="legend-swatch" style="background:#10b981;"></span>Маркери / Користувацькі</div>
       </div>
     </div>
 
@@ -1137,9 +1137,9 @@
     <div class="timeline-dock">
       <div class="timeline-top">
         <div class="timeline-controls">
-          <button id="tlPrevBtn" class="btn btn-icon" style="height:26px;width:26px;" title="Previous date"><i data-lucide="skip-back" size="13"></i></button>
-          <button id="tlPlayBtn" class="btn btn-icon active" style="height:26px;width:26px;" title="Play / Pause"><i data-lucide="play" size="13"></i></button>
-          <button id="tlNextBtn" class="btn btn-icon" style="height:26px;width:26px;" title="Next date"><i data-lucide="skip-forward" size="13"></i></button>
+          <button id="tlPrevBtn" class="btn btn-icon" style="height:26px;width:26px;" title="Попередня дата"><i data-lucide="skip-back" size="13"></i></button>
+          <button id="tlPlayBtn" class="btn btn-icon active" style="height:26px;width:26px;" title="Відтворити / Пауза"><i data-lucide="play" size="13"></i></button>
+          <button id="tlNextBtn" class="btn btn-icon" style="height:26px;width:26px;" title="Наступна дата"><i data-lucide="skip-forward" size="13"></i></button>
           <select id="tlSpeed" class="btn" style="height:26px;padding:0 6px;font-size:11px;">
             <option value="1800">0.5x</option>
             <option value="1000" selected>1.0x</option>
@@ -1148,11 +1148,11 @@
         </div>
         <div class="timeline-date-readout">
           <span id="tlDateLabel">2024-06-01</span>
-          <span class="demo-pill">DEMONSTRATION DATA</span>
+          <span class="demo-pill">ДЕМОНСТРАЦІЙНІ ДАНІ</span>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
           <input id="tlCalendar" type="date" class="btn" style="height:26px;padding:0 6px;font-size:11px;font-family:var(--font-mono);" />
-          <button id="tlCompareBtn" class="btn" style="height:26px;font-size:11px;">Compare</button>
+          <button id="tlCompareBtn" class="btn" style="height:26px;font-size:11px;">Порівняти</button>
         </div>
       </div>
       <input id="tlSlider" type="range" min="0" max="3" value="3" step="1" />
@@ -1162,22 +1162,22 @@
   <!-- Bottom Information Bar -->
   <footer class="bottombar">
     <div class="bottom-group">
-      <span><span class="status-dot"></span><span id="statusText">READY</span></span>
-      <span id="clockLocal">UTC/LOCAL: --:--:--</span>
-      <span id="cursorCoords">CURSOR: 48.3794° N, 31.1656° E</span>
-      <span id="scaleReadout">SCALE: 1:2,500,000</span>
+      <span><span class="status-dot"></span><span id="statusText">ГОТОВО</span></span>
+      <span id="clockLocal">ЧАС: --:--:--</span>
+      <span id="cursorCoords">КУРСОР: 48.3794° Пн, 31.1656° Сх</span>
+      <span id="scaleReadout">МАСШТАБ: 1:2,500,000</span>
     </div>
     <div class="bottom-group">
-      <span id="activeLayersCount">LAYERS: 0/0</span>
-      <span id="dataUpdatedReadout">DATA UPDATED: 2026-12-31 (DEMO)</span>
+      <span id="activeLayersCount">ШАРИ: 0/0</span>
+      <span id="dataUpdatedReadout">ОНОВЛЕНО: 2026-12-31 (ДЕМО)</span>
     </div>
   </footer>
 
   <!-- Context Menu -->
   <div id="contextMenu" class="context-menu">
-    <div class="context-item" id="ctxAddMarker"><i data-lucide="map-pin" size="13"></i>Drop Marker Here</div>
-    <div class="context-item" id="ctxCopyCoords"><i data-lucide="copy" size="13"></i>Copy Coordinates</div>
-    <div class="context-item" id="ctxCenter"><i data-lucide="crosshair" size="13"></i>Center Map Here</div>
+    <div class="context-item" id="ctxAddMarker"><i data-lucide="map-pin" size="13"></i>Поставити маркер тут</div>
+    <div class="context-item" id="ctxCopyCoords"><i data-lucide="copy" size="13"></i>Копіювати координати</div>
+    <div class="context-item" id="ctxCenter"><i data-lucide="crosshair" size="13"></i>Центрувати карту</div>
   </div>
 
   <!-- Toast Container -->
@@ -1187,7 +1187,7 @@
   <div id="modalBackdrop" class="modal-backdrop">
     <div class="modal">
       <div class="modal-header">
-        <span id="modalTitle">Modal</span>
+        <span id="modalTitle">Вікно</span>
         <button id="modalClose" class="btn btn-icon" style="height:24px;width:24px;"><i data-lucide="x" size="13"></i></button>
       </div>
       <div id="modalBody" class="modal-body"></div>
@@ -1202,56 +1202,80 @@
       const STORAGE_KEY = 'ukr_geoint_projects_v1';
       const API_KEY_STORAGE = 'ukr_geoint_api_cfg_v1';
 
-      // Historical snapshots (explicitly labeled DEMONSTRATION DATA)
+      const BASEMAP_LABELS = {
+        satellite: 'СУПУТНИК',
+        dark: 'ТЕМНА ТАКТИЧНА',
+        topo: 'ТОПОГРАФІЧНА',
+        standard: 'СТАНДАРТНА',
+        minimal: 'МІНІМАЛЬНА'
+      };
+
+      const CATEGORY_LABELS = {
+        settlements: 'Населені пункти',
+        territorial: 'Загальна територіальна інфо',
+        historical: 'Історичні події',
+        infrastructure: 'Інфраструктура',
+        reports: 'Інформаційні звіти',
+        custom: 'Користувацькі об\'єкти'
+      };
+
+      const RELIABILITY_LABELS = {
+        Verified: 'Перевірене публічне джерело',
+        Unverified: 'Неперевірене повідомлення',
+        Historical: 'Історичний запис',
+        Demonstration: 'Демонстраційні дані'
+      };
+
+      // Історичні знімки (чітко позначені як ДЕМОНСТРАЦІЙНІ ДАНІ)
       const HISTORICAL_SNAPSHOTS = [
         {
           date: '2022-05-01',
-          label: 'Snapshot Alpha (Demo)',
+          label: 'Знімок Альфа (Демо)',
           line: [[47.10, 37.55], [47.85, 37.95], [48.88, 38.05], [49.85, 37.65], [50.35, 36.45]]
         },
         {
           date: '2023-03-01',
-          label: 'Snapshot Bravo (Demo)',
+          label: 'Знімок Браво (Демо)',
           line: [[47.05, 37.10], [47.72, 36.65], [48.28, 37.75], [48.95, 38.12], [49.95, 37.90]]
         },
         {
           date: '2024-01-15',
-          label: 'Snapshot Charlie (Demo)',
+          label: 'Знімок Чарлі (Демо)',
           line: [[47.02, 36.95], [47.55, 35.95], [48.18, 37.35], [48.88, 38.00], [50.02, 38.10]]
         },
         {
           date: '2024-06-01',
-          label: 'Snapshot Delta (Demo)',
+          label: 'Знімок Дельта (Демо)',
           line: [[47.00, 36.85], [47.48, 35.75], [48.12, 37.18], [48.85, 37.92], [50.08, 38.22]]
         }
       ];
 
-      // Public reference settlements & regions (for search & markers)
+      // Публічні довідкові населені пункти та області
       const REFERENCE_PLACES = [
-        { name: 'Kyiv', type: 'Settlements', lat: 50.4501, lng: 30.5234, region: 'Kyiv Oblast' },
-        { name: 'Kharkiv', type: 'Settlements', lat: 49.9935, lng: 36.2304, region: 'Kharkiv Oblast' },
-        { name: 'Odesa', type: 'Settlements', lat: 46.4825, lng: 30.7233, region: 'Odesa Oblast' },
-        { name: 'Lviv', type: 'Settlements', lat: 49.8397, lng: 24.0297, region: 'Lviv Oblast' },
-        { name: 'Dnipro', type: 'Settlements', lat: 48.4647, lng: 35.0462, region: 'Dnipropetrovsk Oblast' },
-        { name: 'Zaporizhzhia', type: 'Settlements', lat: 47.8388, lng: 35.1396, region: 'Zaporizhzhia Oblast' },
-        { name: 'Khmelnytskyi', type: 'Settlements', lat: 49.4230, lng: 26.9871, region: 'Khmelnytskyi Oblast' },
-        { name: 'Donetsk Oblast', type: 'Regions', lat: 48.0159, lng: 37.8028, region: 'Administrative Region' },
-        { name: 'Kherson Oblast', type: 'Regions', lat: 46.6354, lng: 32.6169, region: 'Administrative Region' }
+        { name: 'Київ', type: 'Населені пункти', lat: 50.4501, lng: 30.5234, region: 'Київська область' },
+        { name: 'Харків', type: 'Населені пункти', lat: 49.9935, lng: 36.2304, region: 'Харківська область' },
+        { name: 'Одеса', type: 'Населені пункти', lat: 46.4825, lng: 30.7233, region: 'Одеська область' },
+        { name: 'Львів', type: 'Населені пункти', lat: 49.8397, lng: 24.0297, region: 'Львівська область' },
+        { name: 'Дніпро', type: 'Населені пункти', lat: 48.4647, lng: 35.0462, region: 'Дніпропетровська область' },
+        { name: 'Запоріжжя', type: 'Населені пункти', lat: 47.8388, lng: 35.1396, region: 'Запорізька область' },
+        { name: 'Хмельницький', type: 'Населені пункти', lat: 49.4230, lng: 26.9871, region: 'Хмельницька область' },
+        { name: 'Донецька область', type: 'Області', lat: 48.0159, lng: 37.8028, region: 'Адміністративний регіон' },
+        { name: 'Херсонська область', type: 'Області', lat: 46.6354, lng: 32.6169, region: 'Адміністративний регіон' }
       ];
 
       const DEFAULT_LAYERS = [
-        { id: 'frontline', name: 'Frontline (Demo)', visible: true, opacity: 0.9, color: '#f43f5e' },
-        { id: 'control', name: 'Territorial Control (Demo)', visible: true, opacity: 0.3, color: '#f43f5e' },
-        { id: 'settlements', name: 'Settlements', visible: true, opacity: 0.95, color: '#38bdf8' },
-        { id: 'admin', name: 'Administrative Boundaries', visible: true, opacity: 0.7, color: '#a78bfa' },
-        { id: 'fortifications', name: 'Fortifications (General)', visible: true, opacity: 0.75, color: '#f59e0b' },
-        { id: 'markers', name: 'Information Markers', visible: true, opacity: 1, color: '#10b981' },
-        { id: 'user_objects', name: 'User-Created Objects', visible: true, opacity: 0.85, color: '#38bdf8' },
-        { id: 'historical', name: 'Historical Configurations', visible: true, opacity: 0.7, color: '#fb7185' }
+        { id: 'frontline', name: 'Лінія фронту (Демо)', visible: true, opacity: 0.9, color: '#f43f5e' },
+        { id: 'control', name: 'Територіальний контроль (Демо)', visible: true, opacity: 0.3, color: '#f43f5e' },
+        { id: 'settlements', name: 'Населені пункти', visible: true, opacity: 0.95, color: '#38bdf8' },
+        { id: 'admin', name: 'Адміністративні межі', visible: true, opacity: 0.7, color: '#a78bfa' },
+        { id: 'fortifications', name: 'Фортифікації (загальні)', visible: true, opacity: 0.75, color: '#f59e0b' },
+        { id: 'markers', name: 'Інформаційні маркери', visible: true, opacity: 1, color: '#10b981' },
+        { id: 'user_objects', name: 'Користувацькі об\'єкти', visible: true, opacity: 0.85, color: '#38bdf8' },
+        { id: 'historical', name: 'Історичні конфігурації', visible: true, opacity: 0.7, color: '#fb7185' }
       ];
 
       const state = {
-        currentBasemap: 'satellite', // Satellite as default
+        currentBasemap: 'satellite',
         activeTool: 'select',
         activeTab: 'layers',
         selectedIds: new Set(),
@@ -1266,14 +1290,14 @@
         compareActive: false,
         clustering: true,
         gridEnabled: false,
-        projectName: 'Default OSINT Project',
+        projectName: 'Базовий OSINT проєкт',
         searchHistory: [],
         contextLatLng: null,
         measurePoints: [],
         measureMode: null
       };
 
-      // Initialize Leaflet Map
+      // Ініціалізація Leaflet
       const map = L.map('map', {
         center: [48.3794, 31.1656],
         zoom: 6,
@@ -1304,22 +1328,18 @@
         })
       };
 
-      // Attach tile error handling
       Object.values(basemaps).forEach((layer) => {
         layer.on('tileerror', () => {
-          const banner = document.getElementById('mapErrorBanner');
-          banner.classList.add('visible');
+          document.getElementById('mapErrorBanner').classList.add('visible');
         });
         layer.on('tileload', () => {
-          const banner = document.getElementById('mapErrorBanner');
-          banner.classList.remove('visible');
+          document.getElementById('mapErrorBanner').classList.remove('visible');
         });
       });
 
-      // Set initial Satellite basemap
+      // Супутникова карта за замовчуванням
       basemaps.satellite.addTo(map);
 
-      // Layer groups
       const layerGroups = {};
       const clusterGroup = L.markerClusterGroup({ maxClusterRadius: 42 });
       map.addLayer(clusterGroup);
@@ -1363,7 +1383,7 @@
         return [
           {
             id: 'obj-frontline-demo',
-            name: 'Frontline Line (Demonstration)',
+            name: 'Лінія фронту (Демонстрація)',
             layerId: 'frontline',
             category: 'territorial',
             reliability: 'Demonstration',
@@ -1371,15 +1391,15 @@
             coords: snap.line,
             color: '#f43f5e',
             opacity: 0.9,
-            source: 'Public OSINT Demo Snapshot',
-            description: 'Clearly labeled demonstration polyline.',
+            source: 'Публічний OSINT демо-знімок',
+            description: 'Чітко позначена демонстраційна лінія.',
             comments: '',
             createdAt: '2026-12-31',
             updatedAt: '2026-12-31'
           },
           {
             id: 'obj-kyiv-marker',
-            name: 'Kyiv Reference Node',
+            name: 'Опорний вузол Київ',
             layerId: 'settlements',
             category: 'settlements',
             reliability: 'Verified',
@@ -1387,8 +1407,8 @@
             coords: [50.4501, 30.5234],
             color: '#38bdf8',
             opacity: 1,
-            source: 'Public Geography Reference',
-            description: 'Capital city reference marker.',
+            source: 'Публічний географічний довідник',
+            description: 'Маркер столиці України.',
             comments: '',
             createdAt: '2026-12-31',
             updatedAt: '2026-12-31'
@@ -1438,11 +1458,14 @@
 
           if (!leafletObj) return;
 
+          const catText = CATEGORY_LABELS[obj.category] || obj.category;
+          const relText = RELIABILITY_LABELS[obj.reliability] || obj.reliability;
+
           leafletObj.bindPopup(`
-            <div style="min-width:170px;">
+            <div style="min-width:175px;">
               <div style="font-weight:700;color:#38bdf8;">${obj.name}</div>
-              <div style="font-size:11px;color:#94a3b8;">${obj.category} · ${obj.reliability}</div>
-              <p style="margin-top:5px;font-size:12px;">${obj.description || 'No description.'}</p>
+              <div style="font-size:11px;color:#94a3b8;">${catText} · ${relText}</div>
+              <p style="margin-top:5px;font-size:12px;">${obj.description || 'Опис відсутній.'}</p>
             </div>
           `);
 
@@ -1487,7 +1510,7 @@
           if (obj.type === 'polyline' && obj.coords.length >= 2) {
             const line = turf.lineString(obj.coords.map(([lat, lng]) => [lng, lat]));
             const km = turf.length(line, { units: 'kilometers' });
-            return { length: `${km.toFixed(2)} km`, area: '—' };
+            return { length: `${km.toFixed(2)} км`, area: '—' };
           }
           if ((obj.type === 'polygon' || obj.type === 'rectangle') && obj.coords.length >= 3) {
             const ring = obj.coords.map(([lat, lng]) => [lng, lat]);
@@ -1495,12 +1518,12 @@
             const poly = turf.polygon([ring]);
             const areaKm2 = turf.area(poly) / 1e6;
             const perimKm = turf.length(turf.polygonToLine(poly), { units: 'kilometers' });
-            return { length: `${perimKm.toFixed(2)} km`, area: `${areaKm2.toFixed(2)} km²` };
+            return { length: `${perimKm.toFixed(2)} км`, area: `${areaKm2.toFixed(2)} км²` };
           }
           if (obj.type === 'circle') {
             const rKm = (obj.coords.radius || 0) / 1000;
             const areaKm2 = Math.PI * rKm * rKm;
-            return { length: `${(2 * Math.PI * rKm).toFixed(2)} km`, area: `${areaKm2.toFixed(2)} km²` };
+            return { length: `${(2 * Math.PI * rKm).toFixed(2)} км`, area: `${areaKm2.toFixed(2)} км²` };
           }
         } catch (_) {}
         return { length: '—', area: '—' };
@@ -1553,8 +1576,8 @@
               <input type="range" min="0.1" max="1" step="0.05" value="${layer.opacity}" data-layer-opacity="${layer.id}" />
               <input type="color" value="${layer.color}" data-layer-color="${layer.id}" />
               <div style="display:flex;gap:2px;">
-                <button class="btn btn-icon" style="width:22px;height:22px;" data-move-up="${idx}" title="Move up">↑</button>
-                <button class="btn btn-icon" style="width:22px;height:22px;" data-move-down="${idx}" title="Move down">↓</button>
+                <button class="btn btn-icon" style="width:22px;height:22px;" data-move-up="${idx}" title="Вгору">↑</button>
+                <button class="btn btn-icon" style="width:22px;height:22px;" data-move-down="${idx}" title="Вниз">↓</button>
               </div>
             </div>
           `;
@@ -1609,7 +1632,6 @@
         });
       }
 
-      // Basemap Switching
       function setBasemap(mode) {
         if (!basemaps[mode]) return;
         Object.keys(basemaps).forEach((k) => {
@@ -1620,14 +1642,13 @@
         document.querySelectorAll('.basemap-btn').forEach((btn) => {
           btn.classList.toggle('active', btn.dataset.basemap === mode);
         });
-        toast(`Basemap: ${mode.toUpperCase()}`);
+        toast(`Підкладка: ${BASEMAP_LABELS[mode] || mode}`);
       }
 
       document.querySelectorAll('.basemap-btn').forEach((btn) => {
         btn.addEventListener('click', () => setBasemap(btn.dataset.basemap));
       });
 
-      // Map Drawing & Measurement Interactions
       let tempPolyPoints = [];
       let rectStart = null;
 
@@ -1639,7 +1660,7 @@
           pushHistory();
           state.objects.push({
             id: 'obj-' + Date.now(),
-            name: `Marker ${state.objects.length + 1}`,
+            name: `Маркер ${state.objects.length + 1}`,
             layerId: 'markers',
             category: 'custom',
             reliability: 'Verified',
@@ -1647,22 +1668,22 @@
             coords: [lat, lng],
             color: '#10b981',
             opacity: 1,
-            source: 'User Created',
+            source: 'Створено користувачем',
             description: '',
             comments: '',
             createdAt: new Date().toISOString().slice(0, 10),
             updatedAt: new Date().toISOString().slice(0, 10)
           });
           renderObjects();
-          toast('Marker created');
+          toast('Маркер створено');
         } else if (state.activeTool === 'polyline' || state.activeTool === 'polygon') {
           tempPolyPoints.push([lat, lng]);
           L.circleMarker([lat, lng], { radius: 4, color: '#38bdf8' }).addTo(measureLayer);
-          toast(`Vertex ${tempPolyPoints.length} added (double-click to finish)`);
+          toast(`Точку ${tempPolyPoints.length} додано (подвійний клік для завершення)`);
         } else if (state.activeTool === 'rectangle') {
           if (!rectStart) {
             rectStart = [lat, lng];
-            toast('Click opposite corner to finish rectangle');
+            toast('Натисніть на протилежний кут прямокутника');
           } else {
             pushHistory();
             const [lat1, lng1] = rectStart;
@@ -1674,7 +1695,7 @@
             ];
             state.objects.push({
               id: 'obj-' + Date.now(),
-              name: `Rectangle ${state.objects.length + 1}`,
+              name: `Прямокутник ${state.objects.length + 1}`,
               layerId: 'user_objects',
               category: 'custom',
               reliability: 'Verified',
@@ -1682,7 +1703,7 @@
               coords,
               color: '#38bdf8',
               opacity: 0.85,
-              source: 'User Created',
+              source: 'Створено користувачем',
               description: '',
               comments: '',
               createdAt: new Date().toISOString().slice(0, 10),
@@ -1690,13 +1711,13 @@
             });
             rectStart = null;
             renderObjects();
-            toast('Rectangle created');
+            toast('Прямокутник створено');
           }
         } else if (state.activeTool === 'circle') {
           pushHistory();
           state.objects.push({
             id: 'obj-' + Date.now(),
-            name: `Zone ${state.objects.length + 1}`,
+            name: `Зона ${state.objects.length + 1}`,
             layerId: 'user_objects',
             category: 'custom',
             reliability: 'Verified',
@@ -1704,14 +1725,14 @@
             coords: { center: [lat, lng], radius: 20000 },
             color: '#38bdf8',
             opacity: 0.85,
-            source: 'User Created',
+            source: 'Створено користувачем',
             description: '',
             comments: '',
             createdAt: new Date().toISOString().slice(0, 10),
             updatedAt: new Date().toISOString().slice(0, 10)
           });
           renderObjects();
-          toast('Circle zone created (20 km radius)');
+          toast('Зону створено (радіус 20 км)');
         } else if (state.activeTool === 'measure-dist' || state.activeTool === 'measure-area') {
           state.measurePoints.push([lat, lng]);
           L.circleMarker([lat, lng], { radius: 4, color: '#f59e0b' }).addTo(measureLayer);
@@ -1722,24 +1743,24 @@
             const line = turf.lineString(state.measurePoints.map(([a, b]) => [b, a]));
             L.polyline(state.measurePoints, { color: '#f59e0b', dashArray: '5,5' }).addTo(measureLayer);
             const km = turf.length(line, { units: 'kilometers' });
-            valEl.textContent = `${(km * 1000).toFixed(0)} m / ${km.toFixed(2)} km`;
+            valEl.textContent = `${(km * 1000).toFixed(0)} м / ${km.toFixed(2)} км`;
           } else if (state.activeTool === 'measure-area' && state.measurePoints.length >= 3) {
             const ring = state.measurePoints.map(([a, b]) => [b, a]);
             ring.push(ring[0]);
             const poly = turf.polygon([ring]);
             const areaKm2 = turf.area(poly) / 1e6;
             const perimKm = turf.length(turf.polygonToLine(poly), { units: 'kilometers' });
-            valEl.textContent = `${areaKm2.toFixed(2)} km² · P: ${perimKm.toFixed(2)} km`;
+            valEl.textContent = `${areaKm2.toFixed(2)} км² · П: ${perimKm.toFixed(2)} км`;
           }
         }
       });
 
-      map.on('dblclick', (e) => {
+      map.on('dblclick', () => {
         if ((state.activeTool === 'polyline' || state.activeTool === 'polygon') && tempPolyPoints.length >= 2) {
           pushHistory();
           state.objects.push({
             id: 'obj-' + Date.now(),
-            name: `${state.activeTool === 'polygon' ? 'Polygon' : 'Line'} ${state.objects.length + 1}`,
+            name: `${state.activeTool === 'polygon' ? 'Полігон' : 'Лінія'} ${state.objects.length + 1}`,
             layerId: 'user_objects',
             category: 'custom',
             reliability: 'Verified',
@@ -1747,7 +1768,7 @@
             coords: [...tempPolyPoints],
             color: '#38bdf8',
             opacity: 0.85,
-            source: 'User Created',
+            source: 'Створено користувачем',
             description: '',
             comments: '',
             createdAt: new Date().toISOString().slice(0, 10),
@@ -1756,11 +1777,10 @@
           tempPolyPoints = [];
           measureLayer.clearLayers();
           renderObjects();
-          toast('Geometry saved');
+          toast('Геометрію збережено');
         }
       });
 
-      // Context menu
       map.on('contextmenu', (e) => {
         state.contextLatLng = e.latlng;
         const menu = document.getElementById('contextMenu');
@@ -1774,7 +1794,7 @@
         pushHistory();
         state.objects.push({
           id: 'obj-' + Date.now(),
-          name: `Marker ${state.objects.length + 1}`,
+          name: `Маркер ${state.objects.length + 1}`,
           layerId: 'markers',
           category: 'custom',
           reliability: 'Verified',
@@ -1782,7 +1802,7 @@
           coords: [state.contextLatLng.lat, state.contextLatLng.lng],
           color: '#10b981',
           opacity: 1,
-          source: 'Context Menu',
+          source: 'Контекстне меню',
           description: '',
           comments: '',
           createdAt: new Date().toISOString().slice(0, 10),
@@ -1795,7 +1815,7 @@
       document.getElementById('ctxCopyCoords').addEventListener('click', () => {
         if (!state.contextLatLng) return;
         navigator.clipboard?.writeText(`${state.contextLatLng.lat.toFixed(5)}, ${state.contextLatLng.lng.toFixed(5)}`);
-        toast('Coordinates copied');
+        toast('Координати скопійовано');
         document.getElementById('contextMenu').classList.remove('open');
       });
 
@@ -1805,7 +1825,6 @@
         document.getElementById('contextMenu').classList.remove('open');
       });
 
-      // Tool buttons
       document.querySelectorAll('[data-tool]').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.activeTool = btn.dataset.tool;
@@ -1814,23 +1833,22 @@
           state.measurePoints = [];
           measureLayer.clearLayers();
           document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('active', b === btn));
-          toast(`Tool: ${state.activeTool}`);
+          toast(`Інструмент: ${btn.textContent.trim()}`);
         });
       });
 
-      // Duplicate & Delete
       document.getElementById('duplicateSelectedBtn').addEventListener('click', () => {
         const id = [...state.selectedIds][0];
         const src = state.objects.find((o) => o.id === id);
-        if (!src) return toast('Select an object first');
+        if (!src) return toast('Спочатку виберіть об\'єкт');
         pushHistory();
         const copy = JSON.parse(JSON.stringify(src));
         copy.id = 'obj-' + Date.now();
-        copy.name = `${src.name} (Copy)`;
+        copy.name = `${src.name} (Копія)`;
         if (copy.type === 'marker') copy.coords = [copy.coords[0] + 0.08, copy.coords[1] + 0.08];
         state.objects.push(copy);
         renderObjects();
-        toast('Object duplicated');
+        toast('Об\'єкт дубльовано');
       });
 
       function deleteSelected() {
@@ -1840,7 +1858,7 @@
         state.selectedIds.clear();
         renderPropertiesPanel();
         renderObjects();
-        toast('Selected objects deleted');
+        toast('Вибрані об\'єкти видалено');
       }
 
       document.getElementById('deleteSelectedBtn').addEventListener('click', deleteSelected);
@@ -1848,10 +1866,9 @@
       document.getElementById('selectAllBtn').addEventListener('click', () => {
         state.selectedIds = new Set(state.objects.map((o) => o.id));
         renderPropertiesPanel();
-        toast(`Selected ${state.selectedIds.size} objects`);
+        toast(`Вибрано об'єктів: ${state.selectedIds.size}`);
       });
 
-      // Save properties
       document.getElementById('savePropsBtn').addEventListener('click', () => {
         const id = [...state.selectedIds][0];
         const obj = state.objects.find((o) => o.id === id);
@@ -1867,10 +1884,9 @@
         obj.comments = document.getElementById('propComments').value;
         obj.updatedAt = new Date().toISOString().slice(0, 10);
         renderObjects();
-        toast('Properties updated');
+        toast('Властивості оновлено');
       });
 
-      // Undo / Redo
       document.getElementById('undoBtn').addEventListener('click', () => {
         if (!state.history.length) return;
         state.redoStack.push(JSON.stringify(state.objects));
@@ -1887,7 +1903,6 @@
         renderObjects();
       });
 
-      // Tabs & Panel Toggles
       function switchTab(tab) {
         state.activeTab = tab;
         document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
@@ -1918,12 +1933,10 @@
       });
       document.getElementById('closeRightBtn').addEventListener('click', () => document.getElementById('toggleRightBtn').click());
 
-      // Legend toggle
       document.getElementById('legendToggle').addEventListener('click', () => {
         document.getElementById('legendBody').classList.toggle('collapsed');
       });
 
-      // Grid & Clustering
       document.getElementById('toggleGridBtn').addEventListener('click', (e) => {
         state.gridEnabled = !state.gridEnabled;
         e.currentTarget.classList.toggle('active', state.gridEnabled);
@@ -1936,13 +1949,11 @@
         renderObjects();
       });
 
-      // Fullscreen
       document.getElementById('fullscreenBtn').addEventListener('click', () => {
         if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
         else document.exitFullscreen?.();
       });
 
-      // Search
       const searchInput = document.getElementById('searchInput');
       const searchDropdown = document.getElementById('searchDropdown');
 
@@ -1953,13 +1964,13 @@
 
         let html = '';
         if (state.searchHistory.length && !query) {
-          html += `<div class="search-section-label">Recent Searches</div>`;
+          html += `<div class="search-section-label">Останні запити</div>`;
           state.searchHistory.slice(0, 4).forEach((h) => {
             html += `<div class="search-item" data-history="${h}"><span class="search-item-title">${h}</span></div>`;
           });
         }
         if (placeMatches.length) {
-          html += `<div class="search-section-label">Settlements & Regions</div>`;
+          html += `<div class="search-section-label">Населені пункти та області</div>`;
           placeMatches.slice(0, 6).forEach((p) => {
             html += `<div class="search-item" data-lat="${p.lat}" data-lng="${p.lng}" data-name="${p.name}">
               <div><div class="search-item-title">${p.name}</div><div class="search-item-sub">${p.type} · ${p.region}</div></div>
@@ -1968,7 +1979,7 @@
           });
         }
         if (objMatches.length) {
-          html += `<div class="search-section-label">Objects</div>`;
+          html += `<div class="search-section-label">Об'єкти</div>`;
           objMatches.slice(0, 5).forEach((o) => {
             html += `<div class="search-item" data-obj="${o.id}">
               <span class="search-item-title">${o.name}</span>
@@ -1977,7 +1988,7 @@
           });
         }
 
-        searchDropdown.innerHTML = html || `<div class="search-item"><span class="search-item-sub">No matching results</span></div>`;
+        searchDropdown.innerHTML = html || `<div class="search-item"><span class="search-item-sub">Нічого не знайдено</span></div>`;
         searchDropdown.classList.add('open');
 
         searchDropdown.querySelectorAll('[data-lat]').forEach((el) => {
@@ -2015,7 +2026,6 @@
         searchDropdown.classList.remove('open');
       });
 
-      // Timeline
       const tlSlider = document.getElementById('tlSlider');
       const tlCalendar = document.getElementById('tlCalendar');
       tlSlider.max = HISTORICAL_SNAPSHOTS.length - 1;
@@ -2071,18 +2081,17 @@
         state.compareActive = !state.compareActive;
         e.currentTarget.classList.toggle('active', state.compareActive);
         syncTimelineUI();
-        toast(state.compareActive ? 'Comparing with earliest demo snapshot' : 'Comparison disabled');
+        toast(state.compareActive ? 'Порівняння з найранішим демо-знімком увімкнено' : 'Порівняння вимкнено');
       });
 
-      // Custom Layer & Import
       document.getElementById('addCustomLayerBtn').addEventListener('click', () => {
-        const name = prompt('Custom layer name:');
+        const name = prompt('Назва нового шару:');
         if (!name) return;
         const id = 'custom_' + Date.now();
         state.layers.push({ id, name, visible: true, opacity: 0.85, color: '#a78bfa' });
         ensureLayerGroups();
         renderLayersPanel();
-        toast(`Layer "${name}" added`);
+        toast(`Шар "${name}" додано`);
       });
 
       document.getElementById('importLayerBtn').addEventListener('click', () => document.getElementById('importLayerFile').click());
@@ -2101,7 +2110,7 @@
                 const [lng, lat] = f.geometry.coordinates;
                 state.objects.push({
                   id: 'imp-' + Date.now() + '-' + i,
-                  name: f.properties?.name || `Imported Point ${i + 1}`,
+                  name: f.properties?.name || `Імпортована точка ${i + 1}`,
                   layerId: 'user_objects',
                   category: 'custom',
                   reliability: 'Verified',
@@ -2118,15 +2127,14 @@
               }
             });
             renderObjects();
-            toast(`Imported ${features.length} feature(s)`);
+            toast(`Імпортовано об'єктів: ${features.length}`);
           } catch {
-            toast('Invalid GeoJSON file');
+            toast('Некоректний GeoJSON файл');
           }
         };
         reader.readAsText(file);
       });
 
-      // Exports
       function downloadFile(filename, content, mime) {
         const blob = new Blob([content], { type: mime });
         const url = URL.createObjectURL(blob);
@@ -2164,10 +2172,9 @@
 
       document.getElementById('exportPngBtn').addEventListener('click', () => {
         const c = map.getCenter();
-        toast(`Center ${c.lat.toFixed(4)}, ${c.lng.toFixed(4)} · Zoom ${map.getZoom()} · Basemap ${state.currentBasemap}`);
+        toast(`Центр ${c.lat.toFixed(4)}, ${c.lng.toFixed(4)} · Масштаб z${map.getZoom()} · ${BASEMAP_LABELS[state.currentBasemap]}`);
       });
 
-      // Project Storage
       function saveAutoProject() {
         const payload = {
           name: state.projectName,
@@ -2186,7 +2193,7 @@
             return;
           }
           const parsed = JSON.parse(raw);
-          state.projectName = parsed.name || 'Default OSINT Project';
+          state.projectName = parsed.name || 'Базовий OSINT проєкт';
           if (Array.isArray(parsed.layers) && parsed.layers.length) state.layers = parsed.layers;
           if (Array.isArray(parsed.objects) && parsed.objects.length) state.objects = parsed.objects;
           else state.objects = createSeedObjects();
@@ -2195,7 +2202,6 @@
         }
       }
 
-      // Modal Helpers
       const modalBackdrop = document.getElementById('modalBackdrop');
       function openModal(title, bodyHtml, footerButtons) {
         document.getElementById('modalTitle').textContent = title;
@@ -2215,37 +2221,37 @@
 
       document.getElementById('projectsBtn').addEventListener('click', () => {
         openModal(
-          'Project Management (LocalStorage)',
+          'Керування проєктами (LocalStorage)',
           `
             <div class="field">
-              <label>Project Name</label>
+              <label>Назва проєкту</label>
               <input id="projNameInput" type="text" value="${state.projectName}" />
             </div>
             <div class="kv-box">
-              <div class="kv-label">Stored Objects</div>
-              <div class="kv-val">${state.objects.length} items · Auto-saved locally</div>
+              <div class="kv-label">Збережені об'єкти</div>
+              <div class="kv-val">${state.objects.length} шт. · Автозбереження локально</div>
             </div>
           `,
           [
             {
-              label: 'Reset Demo Data',
+              label: 'Скинути демо-дані',
               className: 'danger',
               onClick: () => {
                 pushHistory();
                 state.objects = createSeedObjects();
                 renderObjects();
                 modalBackdrop.classList.remove('open');
-                toast('Reset to demonstration seed data');
+                toast('Дані скинуто до демонстраційних');
               }
             },
             {
-              label: 'Save Project',
+              label: 'Зберегти проєкт',
               className: 'active',
               onClick: () => {
-                state.projectName = document.getElementById('projNameInput').value || 'Untitled Project';
+                state.projectName = document.getElementById('projNameInput').value || 'Без назви';
                 saveAutoProject();
                 modalBackdrop.classList.remove('open');
-                toast('Project saved');
+                toast('Проєкт збережено');
               }
             }
           ]
@@ -2255,51 +2261,49 @@
       document.getElementById('apiConfigBtn').addEventListener('click', () => {
         const saved = JSON.parse(localStorage.getItem(API_KEY_STORAGE) || '{}');
         openModal(
-          'External API Configuration',
+          'Налаштування зовнішніх API',
           `
-            <p style="font-size:12px;color:var(--text-secondary);">No API keys are hardcoded. Optional external feeds require your own key.</p>
+            <p style="font-size:12px;color:var(--text-secondary);">Ключі не вшиті в код. Додаткові джерела потребують власного ключа.</p>
             <div class="field">
-              <label>Custom Tile / Imagery API Key</label>
-              <input id="apiKeyInput" type="password" value="${saved.tileKey || ''}" placeholder="Optional" />
+              <label>API-ключ тайлів / супутника</label>
+              <input id="apiKeyInput" type="password" value="${saved.tileKey || ''}" placeholder="Необов'язково" />
             </div>
           `,
           [
             {
-              label: 'Save',
+              label: 'Зберегти',
               className: 'active',
               onClick: () => {
                 localStorage.setItem(API_KEY_STORAGE, JSON.stringify({ tileKey: document.getElementById('apiKeyInput').value }));
                 modalBackdrop.classList.remove('open');
-                toast('API configuration saved locally');
+                toast('Конфігурацію API збережено локально');
               }
             }
           ]
         );
       });
 
-      // Bottom Bar & Clock
       function updateBottomBar() {
         const activeCount = state.layers.filter((l) => l.visible).length;
-        document.getElementById('activeLayersCount').textContent = `LAYERS: ${activeCount}/${state.layers.length}`;
+        document.getElementById('activeLayersCount').textContent = `ШАРИ: ${activeCount}/${state.layers.length}`;
         const z = map.getZoom();
         const approxScale = Math.round(591657550 / Math.pow(2, z));
-        document.getElementById('scaleReadout').textContent = `SCALE: 1:${approxScale.toLocaleString()}`;
+        document.getElementById('scaleReadout').textContent = `МАСШТАБ: 1:${approxScale.toLocaleString()}`;
       }
 
       map.on('mousemove', (e) => {
-        const ns = e.latlng.lat >= 0 ? 'N' : 'S';
-        const ew = e.latlng.lng >= 0 ? 'E' : 'W';
+        const ns = e.latlng.lat >= 0 ? 'Пн' : 'Пд';
+        const ew = e.latlng.lng >= 0 ? 'Сх' : 'Зх';
         document.getElementById('cursorCoords').textContent =
-          `CURSOR: ${Math.abs(e.latlng.lat).toFixed(4)}° ${ns}, ${Math.abs(e.latlng.lng).toFixed(4)}° ${ew}`;
+          `КУРСОР: ${Math.abs(e.latlng.lat).toFixed(4)}° ${ns}, ${Math.abs(e.latlng.lng).toFixed(4)}° ${ew}`;
       });
       map.on('zoomend moveend', updateBottomBar);
 
       setInterval(() => {
         const now = new Date();
-        document.getElementById('clockLocal').textContent = `LOCAL: ${now.toLocaleTimeString()}`;
+        document.getElementById('clockLocal').textContent = `ЧАС: ${now.toLocaleTimeString('uk-UA')}`;
       }, 1000);
 
-      // Keyboard Shortcuts
       document.addEventListener('keydown', (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
           e.preventDefault();
@@ -2314,7 +2318,7 @@
         }
       });
 
-      // Init
+      // Ініціалізація
       lucide.createIcons();
       loadAutoProject();
       syncTimelineUI();
